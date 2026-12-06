@@ -1,10 +1,9 @@
 """
-SQLite database schema, connection helper, and realistic seed data
+SQLite database schema, connection helper, and Lakshadweep Island seed data
 for KadalCart (Food & Grocery Delivery Platform).
 """
 
 import hashlib
-import json
 import os
 import sqlite3
 import threading
@@ -16,6 +15,19 @@ DB_PATH = os.environ.get(
 )
 
 _DB_LOCK = threading.RLock()
+
+LAKSHADWEEP_ISLANDS = [
+    "Kavaratti",
+    "Agatti",
+    "Minicoy",
+    "Amini",
+    "Kadmat",
+    "Andrott",
+    "Kalpeni",
+    "Kiltan",
+    "Chetlat",
+    "Bitra",
+]
 
 
 def hash_password(password: str) -> str:
@@ -48,6 +60,7 @@ def init_db(force_reseed: bool = False) -> None:
                     role TEXT NOT NULL CHECK(role IN ('customer', 'partner', 'rider', 'admin')),
                     avatar TEXT DEFAULT '',
                     address TEXT DEFAULT '',
+                    island TEXT DEFAULT 'Kavaratti',
                     wallet_balance REAL DEFAULT 0,
                     is_active INTEGER DEFAULT 1,
                     created_at TEXT NOT NULL
@@ -62,16 +75,17 @@ def init_db(force_reseed: bool = False) -> None:
                     description TEXT DEFAULT '',
                     address TEXT NOT NULL,
                     area TEXT NOT NULL,
-                    rating REAL DEFAULT 4.4,
+                    island TEXT NOT NULL DEFAULT 'Kavaratti',
+                    rating REAL DEFAULT 4.5,
                     rating_count INTEGER DEFAULT 120,
-                    prep_time_mins INTEGER DEFAULT 25,
-                    cost_for_two INTEGER DEFAULT 400,
+                    prep_time_mins INTEGER DEFAULT 20,
+                    cost_for_two INTEGER DEFAULT 350,
                     is_pure_veg INTEGER DEFAULT 0,
                     is_open INTEGER DEFAULT 1,
                     is_featured INTEGER DEFAULT 0,
                     is_approved INTEGER DEFAULT 1,
-                    commission_rate REAL DEFAULT 0.18,
-                    banner_color TEXT DEFAULT '#FC8019',
+                    commission_rate REAL DEFAULT 0.15,
+                    banner_color TEXT DEFAULT '#0B3B66',
                     image_emoji TEXT DEFAULT '🍽️',
                     offer_tag TEXT DEFAULT '',
                     created_at TEXT NOT NULL,
@@ -98,9 +112,9 @@ def init_db(force_reseed: bool = False) -> None:
                 CREATE TABLE IF NOT EXISTS riders (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     user_id INTEGER UNIQUE NOT NULL,
-                    vehicle_type TEXT NOT NULL DEFAULT 'Bike',
+                    vehicle_type TEXT NOT NULL DEFAULT 'E-Scooter',
                     vehicle_number TEXT NOT NULL,
-                    zone TEXT NOT NULL DEFAULT 'Central',
+                    zone TEXT NOT NULL DEFAULT 'Kavaratti',
                     is_online INTEGER DEFAULT 1,
                     is_available INTEGER DEFAULT 1,
                     is_approved INTEGER DEFAULT 1,
@@ -108,8 +122,8 @@ def init_db(force_reseed: bool = False) -> None:
                     total_deliveries INTEGER DEFAULT 0,
                     earnings_today REAL DEFAULT 0,
                     earnings_total REAL DEFAULT 0,
-                    current_lat REAL DEFAULT 12.9716,
-                    current_lng REAL DEFAULT 77.5946,
+                    current_lat REAL DEFAULT 10.5669,
+                    current_lng REAL DEFAULT 72.6420,
                     FOREIGN KEY(user_id) REFERENCES users(id)
                 );
 
@@ -137,6 +151,7 @@ def init_db(force_reseed: bool = False) -> None:
                         'rider_assigned', 'picked_up', 'delivered', 'cancelled'
                     )),
                     delivery_address TEXT NOT NULL,
+                    island TEXT NOT NULL DEFAULT 'Kavaratti',
                     payment_method TEXT NOT NULL DEFAULT 'UPI',
                     payment_status TEXT NOT NULL DEFAULT 'paid',
                     subtotal REAL NOT NULL,
@@ -202,32 +217,32 @@ def _seed_data(conn: sqlite3.Connection) -> None:
     now = datetime.now()
     now_iso = now.isoformat(timespec="seconds")
 
-    # Users: 1 Admin, 2 Customers, 4 Partners (Hotels/Grocery Owners), 3 Riders
+    # Users: 1 Admin, 2 Customers, 4 Partners (Island Hotels/Grocery Owners), 3 Riders
     users = [
-        ("Super Admin", "admin@kadalcart.app", "+91-9000000001", hash_password("admin123"), "admin", "👑", "HQ Command Center, MG Road", 0),
-        ("Aarav Sharma", "customer@kadalcart.app", "+91-9876543210", hash_password("demo123"), "customer", "🧑", "Flat 402, Skyview Residency, Indiranagar", 850),
-        ("Priya Nair", "priya@kadalcart.app", "+91-9876501234", hash_password("demo123"), "customer", "👩", "12B, Palm Grove Apartments, Koramangala", 420),
-        ("Chef Vikram (Spice Route)", "hotel1@kadalcart.app", "+91-9811111111", hash_password("demo123"), "partner", "👨‍🍳", "100 Feet Road, Indiranagar", 0),
-        ("Marco Rossi (Napoli Crust)", "hotel2@kadalcart.app", "+91-9822222222", hash_password("demo123"), "partner", "🍕", "Church Street, Central", 0),
-        ("Meera Iyer (Udupi Sagar)", "hotel3@kadalcart.app", "+91-9833333333", hash_password("demo123"), "partner", "🍛", "Jayanagar 4th Block", 0),
-        ("KadalMart Hub Manager", "grocery@kadalcart.app", "+91-9844444444", hash_password("demo123"), "partner", "🛒", "Domlur Dark Store #04", 0),
-        ("Rohan Verma", "rider1@kadalcart.app", "+91-9711111111", hash_password("demo123"), "rider", "🛵", "Indiranagar Hub", 0),
-        ("Karthik Raj", "rider2@kadalcart.app", "+91-9722222222", hash_password("demo123"), "rider", "🏍️", "Koramangala Hub", 0),
-        ("Imran Khan", "rider3@kadalcart.app", "+91-9733333333", hash_password("demo123"), "rider", "🚲", "MG Road Hub", 0),
+        ("KadalCart Admin", "admin@kadalcart.app", "+91-9447000001", hash_password("admin123"), "admin", "👑", "Main Jetty HQ, Kavaratti", "Kavaratti", 0),
+        ("Ameen Koya", "customer@kadalcart.app", "+91-9447123456", hash_password("demo123"), "customer", "🧑", "Lagoon View Road, Near Secretariat, Kavaratti", "Kavaratti", 850),
+        ("Fathima Beevi", "fathima@kadalcart.app", "+91-9447654321", hash_password("demo123"), "customer", "👩", "Eastern Jetty Colony, Agatti Island", "Agatti", 420),
+        ("Chef Hameed (Coral Lagoon)", "hotel1@kadalcart.app", "+91-9447111111", hash_password("demo123"), "partner", "👨‍🍳", "Lagoon Beach Road, Kavaratti", "Kavaratti", 0),
+        ("Ibrahim Reef Grill", "hotel2@kadalcart.app", "+91-9447222222", hash_password("demo123"), "partner", "🐟", "Airport Road, Agatti Island", "Agatti", 0),
+        ("Amina Kitchen (Minicoy)", "hotel3@kadalcart.app", "+91-9447333333", hash_password("demo123"), "partner", "🍛", "Bada Village, Minicoy Island", "Minicoy", 0),
+        ("KadalMart Island Hub", "grocery@kadalcart.app", "+91-9447444444", hash_password("demo123"), "partner", "🛒", "Central Market Hub, Kavaratti", "Kavaratti", 0),
+        ("Salman Ali", "rider1@kadalcart.app", "+91-9447555111", hash_password("demo123"), "rider", "🛵", "Kavaratti Jetty Hub", "Kavaratti", 0),
+        ("Niyas P.", "rider2@kadalcart.app", "+91-9447555222", hash_password("demo123"), "rider", "🏍️", "Agatti Hub", "Agatti", 0),
+        ("Rashid M.", "rider3@kadalcart.app", "+91-9447555333", hash_password("demo123"), "rider", "🚲", "Kadmat & Minicoy Hub", "Minicoy", 0),
     ]
     conn.executemany(
         """
-        INSERT INTO users (name, email, phone, password_hash, role, avatar, address, wallet_balance, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO users (name, email, phone, password_hash, role, avatar, address, island, wallet_balance, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         [(*u, now_iso) for u in users],
     )
 
-    # Riders (user_ids 8, 9, 10)
+    # Riders (LD = Lakshadweep RTO registration)
     riders = [
-        (8, "Electric Scooter", "KA-01-EV-4821", "Indiranagar", 1, 1, 1, 4.9, 148, 360.0, 24800.0),
-        (9, "Motorbike", "KA-05-MJ-9012", "Koramangala", 1, 1, 1, 4.8, 214, 490.0, 38120.0),
-        (10, "E-Bike", "KA-03-EB-1190", "Central", 0, 1, 1, 4.7, 89, 0.0, 12450.0),
+        (8, "Electric Scooter", "LD-01-EV-1042", "Kavaratti", 1, 1, 1, 4.9, 148, 360.0, 24800.0),
+        (9, "Motorbike", "LD-02-MJ-2089", "Agatti", 1, 1, 1, 4.8, 214, 490.0, 38120.0),
+        (10, "Cargo E-Bike", "LD-03-EB-3110", "Minicoy", 1, 1, 1, 4.7, 89, 180.0, 12450.0),
     ]
     conn.executemany(
         """
@@ -237,67 +252,63 @@ def _seed_data(conn: sqlite3.Connection) -> None:
         riders,
     )
 
-    # Stores (Food Restaurants + Grocery Dark Stores)
+    # Lakshadweep Island Hotels, Restaurants & Grocery Stores
     stores = [
-        (4, "Royal Spice Route", "food", "Biryani, North Indian, Kebabs", "Authentic dum biryanis & tandoor platters", "100 Feet Road, Indiranagar", "Indiranagar", 4.6, 1840, 28, 600, 0, 1, 1, 1, 0.20, "#FC8019", "🍛", "50% OFF up to ₹100"),
-        (5, "Napoli Woodfire Crust", "food", "Pizza, Pasta, Italian, Desserts", "48-hour fermented Neapolitan sourdough pizzas", "Church Street, MG Road", "Central", 4.7, 960, 25, 750, 0, 1, 1, 1, 0.22, "#E23744", "🍕", "FREE Delivery + ₹75 OFF"),
-        (6, "Udupi Heritage Sagar", "food", "South Indian, Dosa, Filter Coffee", "Pure vegetarian crispy dosas & idli vadas", "4th Block, Jayanagar", "Jayanagar", 4.8, 3200, 18, 250, 1, 1, 1, 1, 0.16, "#1BA672", "🥘", "Items at ₹99"),
-        (4, "Wok & Flame Street", "food", "Chinese, Momos, Noodles, Bowls", "Smoky wok-tossed noodles & dimsums", "80 Feet Road, Koramangala", "Koramangala", 4.4, 710, 22, 450, 0, 1, 0, 1, 0.18, "#D97706", "🍜", "20% OFF above ₹299"),
-        (7, "KadalMart Instamart Express", "grocery", "Fruits, Vegetables, Dairy, Snacks, Staples", "Groceries & daily essentials delivered in 12 mins", "Domlur Dark Store #04", "Indiranagar", 4.8, 5420, 12, 300, 1, 1, 1, 1, 0.12, "#0C831F", "🛒", "12-MIN DELIVERY"),
-        (7, "FreshBasket Organic Mart", "grocery", "Organic Produce, Bakery, Beverages, Care", "Farm-fresh organic greens, artisan breads & cold-pressed juices", "Koramangala 6th Block", "Koramangala", 4.6, 1280, 15, 400, 1, 1, 1, 1, 0.14, "#15803D", "🥦", "FLAT ₹50 OFF on Fresh"),
+        (4, "Coral Lagoon Kitchen", "food", "Lakshadweep Tuna, Biryani, Malabar Parotta", "Authentic island tuna curries, dum biryani & coastal grills", "Lagoon Beach Road, Kavaratti", "Secretariat & Jetty", "Kavaratti", 4.8, 1840, 22, 450, 0, 1, 1, 1, 0.16, "#0B3B66", "🍛", "50% OFF up to ₹120"),
+        (5, "Agatti Reef & Grill", "food", "Grilled Reef Fish, Pizza, Seafood Platters", "Fresh catch grilled over coconut husk & woodfire pizzas", "Airport Approach Road, Agatti", "Airport & Eastern Jetty", "Agatti", 4.7, 960, 25, 600, 0, 1, 1, 1, 0.18, "#008B9A", "🐟", "FREE Delivery + ₹100 OFF"),
+        (6, "Minicoy Spice Harbour", "food", "Mas Riha, Appam, Dosa, Island Chai", "Traditional Minicoy flavours, crispy dosas & morning snacks", "Bada Village Road, Minicoy", "Bada & Lighthouse", "Minicoy", 4.8, 1420, 18, 280, 0, 1, 1, 1, 0.15, "#0B3B66", "🥘", "Combos at ₹99"),
+        (4, "Kadmat Palm Café & Veg", "food", "South Indian, Pure Veg Meals, Fresh Juices", "Pure vegetarian island meals, dosas & cold tropical shakes", "North Jetty Road, Kadmat", "Kadmat Beach", "Kadmat", 4.6, 610, 20, 250, 1, 1, 0, 1, 0.14, "#0C831F", "🥥", "20% OFF above ₹249"),
+        (7, "KadalMart Island Express", "grocery", "Fruits, Vegetables, Dairy, Rice, Water", "Island groceries & essentials delivered in 12 mins", "Central Market Hub, Kavaratti", "Kavaratti Central", "Kavaratti", 4.9, 5420, 12, 300, 1, 1, 1, 1, 0.12, "#00A8B5", "🛒", "12-MIN ISLAND DELIVERY"),
+        (7, "Agatti & Amini Fresh Mart", "grocery", "Fresh Produce, Bakery, Beverages, Care", "Fresh coconuts, farm produce, bread & daily household needs", "Jetty Bazaar, Agatti", "Agatti & Amini", "Agatti", 4.7, 1280, 15, 350, 1, 1, 1, 1, 0.12, "#0C831F", "🥦", "FLAT ₹50 OFF on Fresh"),
     ]
     conn.executemany(
         """
-        INSERT INTO stores (owner_id, name, store_type, cuisine_or_category, description, address, area, rating, rating_count, prep_time_mins, cost_for_two, is_pure_veg, is_open, is_featured, is_approved, commission_rate, banner_color, image_emoji, offer_tag, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO stores (owner_id, name, store_type, cuisine_or_category, description, address, area, island, rating, rating_count, prep_time_mins, cost_for_two, is_pure_veg, is_open, is_featured, is_approved, commission_rate, banner_color, image_emoji, offer_tag, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         [(*s, now_iso) for s in stores],
     )
 
     # Menu & Grocery Items
     items = [
-        # Store 1: Royal Spice Route
-        (1, "Hyderabadi Chicken Dum Biryani", "Biryani", "Slow-cooked aromatic basmati rice with marinated chicken & saffron", 329, 369, "500g Bowl", 0, 1, 1, 45, "🍛"),
-        (1, "Subz Nizami Veg Biryani", "Biryani", "Fragrant saffron basmati layered with spiced seasonal veggies & paneer", 269, 299, "500g Bowl", 1, 1, 1, 60, "🍚"),
-        (1, "Paneer Tikka Butter Masala", "Main Course", "Char-grilled cottage cheese cubes in rich velvety makhani gravy", 289, None, "350g", 1, 1, 1, 40, "🧈"),
-        (1, "Garlic Butter Naan (2 Pcs)", "Breads", "Tandoor-baked leavened flatbread brushed with roasted garlic butter", 99, None, "2 Pcs", 1, 0, 1, 100, "🫓"),
-        (1, "Tandoori Chicken Half", "Starters", "Smoky yogurt-marinated half chicken roasted in clay oven", 319, 350, "4 Pcs", 0, 0, 1, 30, "🍗"),
-        (1, "Gulab Jamun (2 Pcs)", "Desserts", "Warm khoya dumplings soaked in cardamom rose syrup", 89, None, "2 Pcs", 1, 0, 1, 80, "🍮"),
+        # Store 1: Coral Lagoon Kitchen (Kavaratti)
+        (1, "Kavaratti Tuna Dum Biryani", "Biryani", "Fragrant spiced basmati rice layered with Lakshadweep yellowfin tuna", 289, 329, "500g Bowl", 0, 1, 1, 45, "🍛"),
+        (1, "Mus Kavaab & Malabar Parotta", "Island Specials", "Traditional smoked tuna kavaab served with 2 flaky parottas", 249, 279, "1 Combo", 0, 1, 1, 60, "🐟"),
+        (1, "Paneer Coconut Korma", "Main Course", "Soft cottage cheese simmered in roasted coconut & curry leaf gravy", 239, None, "350g", 1, 1, 1, 40, "🥥"),
+        (1, "Malabar Chicken Dum Biryani", "Biryani", "Slow-cooked aromatic kaima rice with tender spiced chicken", 269, 299, "500g Bowl", 0, 1, 1, 50, "🍗"),
+        (1, "Elaneer Payasam (Tender Coconut)", "Desserts", "Chilled tender coconut pudding topped with cashews", 99, None, "200ml", 1, 0, 1, 80, "🍮"),
 
-        # Store 2: Napoli Woodfire Crust
-        (2, "Classic Margherita Woodfire Pizza", "Pizzas", "San Marzano tomato sauce, fresh buffalo mozzarella & sweet basil", 349, 399, "10-inch", 1, 1, 1, 35, "🍕"),
-        (2, "Smoky Pepperoni & Hot Honey", "Pizzas", "Crispy pork pepperoni, aged mozzarella & chili-infused wild honey", 459, 499, "10-inch", 0, 1, 1, 25, "🍕"),
-        (2, "Truffle Mushroom Alfredo Pasta", "Pasta", "Fettuccine tossed in roasted garlic cream & truffle oil", 339, None, "400g", 1, 0, 1, 30, "🍝"),
-        (2, "Cheesy Garlic Breadsticks", "Sides", "Pull-apart herb dough with molten cheddar & marinara dip", 179, None, "6 Pcs", 1, 1, 1, 50, "🥖"),
-        (2, "Classic Tiramisu Jar", "Desserts", "Espresso-soaked savoiardi layered with mascarpone cream", 219, None, "180g", 1, 0, 1, 20, "🍰"),
+        # Store 2: Agatti Reef & Grill (Agatti)
+        (2, "Char-Grilled Reef Snapper", "Seafood Grill", "Whole marinated reef snapper grilled with garlic butter & lime", 389, 439, "1 Full Fish", 0, 1, 1, 30, "🐟"),
+        (2, "Coastal Margherita Woodfire Pizza", "Pizzas", "San Marzano tomato sauce, mozzarella & fresh garden basil", 329, 369, "10-inch", 1, 1, 1, 35, "🍕"),
+        (2, "Lagoon Masala Crab Roast", "Seafood Grill", "Fresh island crab tossed in roasted black pepper & shallots", 449, 499, "400g", 0, 1, 1, 20, "🦀"),
+        (2, "Cheesy Garlic Breadsticks", "Sides", "Warm herb breadsticks with molten cheese & marinara", 159, None, "6 Pcs", 1, 0, 1, 50, "🥖"),
 
-        # Store 3: Udupi Heritage Sagar
-        (3, "Ghee Podi Masala Dosa", "Dosas", "Golden crispy crepe roasted in pure ghee with spicy milagai podi", 139, 159, "1 Dosa + 3 Chutneys", 1, 1, 1, 90, "🥞"),
-        (3, "Button Idli & Medu Vada Combo", "Breakfast", "4 fluffy steamed idlis + 2 crispy vadas with hot sambar", 119, None, "1 Plate", 1, 1, 1, 120, "🍥"),
-        (3, "Kesar Rava Kesari Bath", "Sweets", "Traditional roasted semolina pudding with cashews & saffron", 79, None, "150g", 1, 0, 1, 60, "🍮"),
-        (3, "Madras Filter Kaapi", "Beverages", "Authentic brass-davara decoction coffee with frothy milk", 59, None, "150ml", 1, 1, 1, 150, "☕"),
+        # Store 3: Minicoy Spice Harbour (Minicoy)
+        (3, "Minicoy Mas Riha & Appam", "Island Specials", "Authentic tuna coconut curry with 3 soft lacy appams", 199, 229, "1 Combo", 0, 1, 1, 70, "🥘"),
+        (3, "Ghee Podi Masala Dosa", "Dosas", "Crispy golden dosa with spiced podi & coconut chutney", 129, 149, "1 Dosa", 1, 1, 1, 90, "🥞"),
+        (3, "Button Idli & Sambar Combo", "Breakfast", "4 fluffy steamed idlis with hot sambar & chutney", 99, None, "1 Plate", 1, 1, 1, 120, "🍥"),
+        (3, "Sulaimani Spiced Island Tea", "Beverages", "Aromatic black tea brewed with cardamom & fresh lime", 45, None, "150ml", 1, 1, 1, 150, "☕"),
 
-        # Store 4: Wok & Flame Street
-        (4, "Schezwan Hakka Noodles", "Noodles", "Wok-seared noodles with crunchy peppers, cabbage & spicy schezwan", 219, None, "450g", 1, 1, 1, 50, "🍜"),
-        (4, "Steamed Chicken Dimsums (6 Pcs)", "Momos", "Juicy minced chicken dumplings served with roasted chili oil", 189, 210, "6 Pcs", 0, 1, 1, 40, "🥟"),
-        (4, "Crispy Honey Chilli Potato", "Starters", "Wok-tossed crispy fries glazed with honey, sesame & spring onion", 199, None, "300g", 1, 0, 1, 45, "🍟"),
+        # Store 4: Kadmat Palm Café & Veg (Kadmat)
+        (4, "Veg Fried Rice & Manchurian", "Meals", "Wok-tossed veggie rice with crispy veg balls", 199, None, "450g", 1, 1, 1, 50, "🍚"),
+        (4, "Fresh Tender Coconut Shake", "Beverages", "Chilled tender coconut blended with natural malai", 89, 110, "300ml", 1, 1, 1, 60, "🥥"),
+        (4, "Paneer Tikka Roll", "Snacks", "Char-grilled paneer wrapped in soft flaky flatbread", 149, None, "1 Roll", 1, 0, 1, 45, "🌯"),
 
-        # Store 5: KadalMart Instamart Express (Grocery)
-        (5, "Farm Fresh A2 Cow Milk", "Dairy & Bread", "Pasteurized farm-fresh A2 full cream milk pouch", 68, 72, "1 Litre", 1, 1, 1, 200, "🥛"),
-        (5, "Organic Red Tomatoes", "Fresh Vegetables", "Handpicked juicy vine-ripened red tomatoes", 42, 55, "500g", 1, 1, 1, 180, "🍅"),
-        (5, "Hass Avocados (Imported)", "Fresh Fruits", "Creamy ready-to-eat ripe Hass avocados", 189, 240, "2 Pcs", 1, 1, 1, 65, "🥑"),
+        # Store 5: KadalMart Island Express (Kavaratti Grocery)
+        (5, "Fresh Tender Coconuts (Pack of 3)", "Fresh Fruits", "Chilled sweet Lakshadweep tender coconuts ready to sip", 110, 135, "3 Pcs", 1, 1, 1, 200, "🥥"),
+        (5, "Farm Fresh A2 Cow Milk", "Dairy & Bread", "Pasteurized full cream milk pouch", 68, 72, "1 Litre", 1, 1, 1, 180, "🥛"),
+        (5, "Organic Red Tomatoes", "Fresh Vegetables", "Handpicked juicy vine-ripened red tomatoes", 45, 55, "500g", 1, 1, 1, 160, "🍅"),
         (5, "Whole Wheat Brown Bread", "Dairy & Bread", "100% whole grain high-fiber freshly baked loaf", 52, 55, "400g", 1, 0, 1, 90, "🍞"),
-        (5, "Classic Salted Potato Chips", "Snacks & Munchies", "Crispy thin-cut kettle cooked salted chips", 45, 50, "90g Pack", 1, 1, 1, 150, "🥔"),
-        (5, "Cold Brew Black Coffee Can", "Beverages", "Zero sugar slow-steeped Arabica cold brew", 95, 110, "250ml", 1, 0, 1, 80, "🥫"),
-        (5, "India Gate Basmati Rice", "Staples & Grains", "Aged extra-long grain aromatic basmati rice", 195, 220, "1 Kg", 1, 1, 1, 110, "🌾"),
-        (5, "Extra Virgin Olive Oil", "Cooking Oils", "Cold-pressed Spanish extra virgin olive oil", 649, 750, "500ml", 1, 0, 1, 40, "🫒"),
+        (5, "Mineral Drinking Water (20L Can)", "Beverages", "Sealed purified drinking water dispenser can", 80, 95, "20 Litre", 1, 1, 1, 140, "💧"),
+        (5, "Basmati & Kaima Rice Pack", "Staples & Grains", "Premium aged aromatic rice for daily cooking", 195, 220, "1 Kg", 1, 1, 1, 110, "🌾"),
+        (5, "Cold-Pressed Virgin Coconut Oil", "Cooking Oils", "Pure Lakshadweep cold-pressed virgin coconut oil", 285, 320, "500ml", 1, 1, 1, 75, "🫒"),
 
-        # Store 6: FreshBasket Organic Mart (Grocery)
-        (6, "Hydroponic Baby Spinach", "Fresh Vegetables", "Pesticide-free crisp baby spinach leaves, washed & packed", 75, 90, "200g", 1, 1, 1, 70, "🥬"),
-        (6, "Alphonso Mango Pack", "Fresh Fruits", "Naturally ripened Ratnagiri Alphonso mangoes", 349, 420, "1 Kg (4 Pcs)", 1, 1, 1, 45, "🥭"),
-        (6, "Greek Yogurt Blueberry", "Dairy & Bread", "High-protein creamy probiotic Greek yogurt", 85, 95, "150g", 1, 1, 1, 85, "🫐"),
-        (6, "Sourdough Multigrain Loaf", "Bakery", "Artisan stone-baked seeded sourdough bread", 135, 150, "350g", 1, 0, 1, 30, "🥖"),
-        (6, "Cold-Pressed Valencia Orange Juice", "Beverages", "100% pure fruit juice with no added sugar", 120, 140, "300ml", 1, 1, 1, 55, "🍊"),
+        # Store 6: Agatti & Amini Fresh Mart (Agatti Grocery)
+        (6, "Fresh Green Spinach & Coriander", "Fresh Vegetables", "Crisp island-packed leafy greens", 55, 70, "250g", 1, 1, 1, 70, "🥬"),
+        (6, "Ripe Alphonso Mango Pack", "Fresh Fruits", "Naturally ripened sweet mangoes", 320, 380, "1 Kg", 1, 1, 1, 45, "🥭"),
+        (6, "Crispy Banana Chips (Coconut Oil)", "Snacks & Munchies", "Golden thin-sliced banana chips fried in pure coconut oil", 95, 110, "200g", 1, 1, 1, 85, "🍌"),
+        (6, "Fresh Bakery Buns (6 Pcs)", "Bakery", "Soft morning-baked sweet milk buns", 60, 70, "6 Pcs", 1, 0, 1, 55, "🥖"),
     ]
     conn.executemany(
         """
@@ -307,12 +318,12 @@ def _seed_data(conn: sqlite3.Connection) -> None:
         items,
     )
 
-    # Promo Codes
+    # KadalCart Island Promo Codes
     promos = [
-        ("SWIGGYIT", "50% OFF up to ₹120 on Food", "percent", 50, 199, 120, "food", 1),
-        ("ZOMATO100", "Flat ₹100 OFF above ₹399", "flat", 100, 399, 100, "all", 1),
-        ("INSTA50", "Flat ₹50 OFF on Groceries", "flat", 50, 249, 50, "grocery", 1),
-        ("WELCOME40", "40% OFF up to ₹100 (All Orders)", "percent", 40, 149, 100, "all", 1),
+        ("KADAL50", "50% OFF up to ₹120 on Island Food", "percent", 50, 199, 120, "food", 1),
+        ("ISLAND100", "Flat ₹100 OFF above ₹399", "flat", 100, 399, 100, "all", 1),
+        ("LAGOON50", "Flat ₹50 OFF on Island Groceries", "flat", 50, 249, 50, "grocery", 1),
+        ("WELCOME40", "40% OFF up to ₹100 (All Islands)", "percent", 40, 149, 100, "all", 1),
     ]
     conn.executemany(
         """
@@ -322,95 +333,93 @@ def _seed_data(conn: sqlite3.Connection) -> None:
         promos,
     )
 
-    # Platform Settings (Full Control knobs for the Owner!)
+    # Platform Settings (Full Control knobs for the Owner)
     settings = [
         ("platform_name", "KadalCart"),
-        ("base_delivery_fee", "35"),
+        ("default_island", "Kavaratti"),
+        ("base_delivery_fee", "30"),
         ("free_delivery_threshold", "499"),
-        ("platform_fee", "6"),
+        ("platform_fee", "5"),
         ("gst_percent", "5"),
         ("surge_multiplier", "1.0"),
         ("rider_base_payout", "40"),
         ("auto_assign_riders", "false"),
         ("maintenance_mode", "false"),
-        ("support_phone", "+91-1800-ZEST-99"),
+        ("support_phone", "+91-4896-KADAL-1"),
     ]
     conn.executemany(
         "INSERT INTO platform_settings (key, value) VALUES (?, ?)",
         settings,
     )
 
-    # Seed 2 realistic historical/active orders so dashboards look alive immediately
-    t1 = (now - timedelta(minutes=42)).isoformat(timespec="seconds")
-    t2 = (now - timedelta(minutes=11)).isoformat(timespec="seconds")
+    # Seed 2 realistic island orders
+    t1 = (now - timedelta(minutes=38)).isoformat(timespec="seconds")
+    t2 = (now - timedelta(minutes=9)).isoformat(timespec="seconds")
 
-    # Order 1: Delivered Food Order
     conn.execute(
         """
         INSERT INTO orders (
             order_code, customer_id, store_id, rider_id, order_type, status,
-            delivery_address, payment_method, payment_status, subtotal, discount,
+            delivery_address, island, payment_method, payment_status, subtotal, discount,
             promo_code, delivery_fee, platform_fee, tax_amount, tip_amount,
             total_amount, commission_amount, store_payout, rider_payout,
             delivery_otp, customer_note, rating_store, rating_rider, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             "KC-1001", 2, 1, 1, "food", "delivered",
-            "Flat 402, Skyview Residency, Indiranagar", "UPI", "paid",
-            618.0, 120.0, "SWIGGYIT", 0.0, 6.0, 30.9, 20.0,
-            554.9, 123.6, 494.4, 60.0,
-            "4829", "Please send extra raita", 5, 5, t1, now_iso,
+            "Lagoon View Road, Near Secretariat, Kavaratti", "Kavaratti", "UPI", "paid",
+            538.0, 120.0, "KADAL50", 0.0, 5.0, 26.9, 20.0,
+            469.9, 86.08, 451.92, 60.0,
+            "4829", "Near Secretariat gate", 5, 5, t1, now_iso,
         ),
     )
     conn.executemany(
         "INSERT INTO order_items (order_id, menu_item_id, item_name, unit_price, quantity, is_veg) VALUES (?, ?, ?, ?, ?, ?)",
         [
-            (1, 1, "Hyderabadi Chicken Dum Biryani", 329.0, 1, 0),
-            (1, 3, "Paneer Tikka Butter Masala", 289.0, 1, 1),
+            (1, 1, "Kavaratti Tuna Dum Biryani", 289.0, 1, 0),
+            (1, 2, "Mus Kavaab & Malabar Parotta", 249.0, 1, 0),
         ],
     )
     conn.executemany(
         "INSERT INTO order_events (order_id, status, actor_role, note, created_at) VALUES (?, ?, ?, ?, ?)",
         [
             (1, "placed", "customer", "Order placed via UPI", t1),
-            (1, "confirmed", "partner", "Restaurant accepted order", t1),
-            (1, "preparing", "partner", "Kitchen started preparing", t1),
-            (1, "ready_for_pickup", "partner", "Packed and ready at counter", t1),
-            (1, "rider_assigned", "rider", "Rohan Verma accepted delivery", t1),
-            (1, "picked_up", "rider", "Order picked up from Royal Spice Route", t1),
+            (1, "confirmed", "partner", "Coral Lagoon Kitchen accepted", t1),
+            (1, "preparing", "partner", "Preparing fresh island meal", t1),
+            (1, "ready_for_pickup", "partner", "Packed at counter", t1),
+            (1, "rider_assigned", "rider", "Salman Ali accepted delivery", t1),
+            (1, "picked_up", "rider", "Picked up from Coral Lagoon Kitchen", t1),
             (1, "delivered", "rider", "Delivered with OTP 4829", now_iso),
         ],
     )
 
-    # Order 2: Active Grocery Order waiting for partner/rider progression
     conn.execute(
         """
         INSERT INTO orders (
             order_code, customer_id, store_id, rider_id, order_type, status,
-            delivery_address, payment_method, payment_status, subtotal, discount,
+            delivery_address, island, payment_method, payment_status, subtotal, discount,
             promo_code, delivery_fee, platform_fee, tax_amount, tip_amount,
             total_amount, commission_amount, store_payout, rider_payout,
             delivery_otp, customer_note, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
-            "KC-1002", 3, 5, None, "grocery", "placed",
-            "12B, Palm Grove Apartments, Koramangala", "UPI", "paid",
-            299.0, 50.0, "INSTA50", 35.0, 6.0, 14.95, 10.0,
-            314.95, 35.88, 263.12, 50.0,
-            "7391", "Leave at security gate if no answer", t2, t2,
+            "KC-1002", 3, 6, None, "grocery", "placed",
+            "Eastern Jetty Colony, Agatti Island", "Agatti", "UPI", "paid",
+            375.0, 50.0, "LAGOON50", 30.0, 5.0, 18.75, 10.0,
+            388.75, 45.0, 330.0, 50.0,
+            "7391", "Call on arrival near Jetty", t2, t2,
         ),
     )
     conn.executemany(
         "INSERT INTO order_items (order_id, menu_item_id, item_name, unit_price, quantity, is_veg) VALUES (?, ?, ?, ?, ?, ?)",
         [
-            (2, 19, "Farm Fresh A2 Cow Milk", 68.0, 1, 1),
-            (2, 20, "Organic Red Tomatoes", 42.0, 1, 1),
-            (2, 21, "Hass Avocados (Imported)", 189.0, 1, 1),
+            (2, 24, "Fresh Green Spinach & Coriander", 55.0, 1, 1),
+            (2, 25, "Ripe Alphonso Mango Pack", 320.0, 1, 1),
         ],
     )
     conn.execute(
         "INSERT INTO order_events (order_id, status, actor_role, note, created_at) VALUES (?, ?, ?, ?, ?)",
-        (2, "placed", "customer", "Instamart order placed via UPI", t2),
+        (2, "placed", "customer", "Island grocery order placed via UPI", t2),
     )

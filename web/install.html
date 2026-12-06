@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="KadalCart" />
+  <meta name="theme-color" content="#0B3B66" />
+  <title>Install KadalCart — iOS IPA, Android APK & Mobile Web App</title>
+  <link rel="icon" type="image/png" href="./logo.png" />
+  <link rel="apple-touch-icon" href="./logo.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./styles.css" />
+  <style>
+    body { background: #f8fafc; }
+    .shell { max-width: 980px; margin: 0 auto; padding: 18px; }
+    .hero { background: linear-gradient(135deg, #0b3b66, #00a8b5); color: #fff; border-radius: 20px; padding: 24px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 18px; }
+    .code-box { background: #0f172a; color: #e2e8f0; border-radius: 12px; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; overflow-x: auto; line-height: 1.5; }
+    .step-badge { display: inline-flex; width: 24px; height: 24px; border-radius: 50%; background: #0b3b66; color: #fff; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; margin-right: 6px; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+      <a href="./index.html" class="btn btn-outline btn-sm" style="text-decoration:none;">← Back to KadalCart Suite</a>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a href="./customer.html" class="btn btn-primary btn-sm" style="text-decoration:none;">📱 Customer</a>
+        <a href="./partner.html" class="btn btn-coral btn-sm" style="text-decoration:none;">🍽️ Hotel Owner</a>
+        <a href="./rider.html" class="btn btn-green btn-sm" style="text-decoration:none;">🛵 Delivery Boy</a>
+        <a href="./admin.html" class="btn btn-dark btn-sm" style="text-decoration:none;">🎛️ Admin</a>
+      </div>
+    </div>
+
+    <div class="hero">
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+        <img src="./logo.png" alt="KadalCart" style="height:64px;background:#fff;padding:6px 12px;border-radius:14px;object-fit:contain;" />
+        <div>
+          <div style="font-size:12px;font-weight:700;opacity:0.9;">LAKSHADWEEP ISLANDS DELIVERY ECOSYSTEM</div>
+          <h1 style="margin:4px 0;font-size:24px;font-weight:900;">Install KadalCart on iOS & Android</h1>
+          <div id="device-detect" style="font-size:13px;opacity:0.95;">Detecting your device...</div>
+        </div>
+      </div>
+      <button id="pwa-install-btn" class="btn" style="background:#fff;color:#0b3b66;font-weight:800;padding:12px 18px;" onclick="triggerPwaInstall()">
+        📲 Install App Now
+      </button>
+    </div>
+
+    <div class="grid">
+      <div class="card" style="padding:18px;">
+        <h2 style="margin-top:0;font-size:18px;">🍎 iPhone / iPad (Instant iOS Install)</h2>
+        <p style="font-size:13px;color:var(--muted);">Install any of the 4 KadalCart apps directly to your iPhone Home Screen in Safari (works full-screen with the KadalCart icon):</p>
+        <div style="font-size:13px;display:flex;flex-direction:column;gap:8px;margin-bottom:14px;">
+          <div><span class="step-badge">1</span> Open the app link below in <strong>Safari</strong> on iPhone/iPad.</div>
+          <div><span class="step-badge">2</span> Tap the <strong>Share</strong> icon (square with ↑ arrow).</div>
+          <div><span class="step-badge">3</span> Scroll down and tap <strong>Add to Home Screen</strong> → <strong>Add</strong>.</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <a href="./customer.html" class="btn btn-primary btn-sm" style="text-decoration:none;">📱 Open Customer App (iOS)</a>
+          <a href="./partner.html" class="btn btn-coral btn-sm" style="text-decoration:none;">🍽️ Open Hotel Owner App (iOS)</a>
+          <a href="./rider.html" class="btn btn-green btn-sm" style="text-decoration:none;">🛵 Open Delivery Rider App (iOS)</a>
+          <a href="./admin.html" class="btn btn-dark btn-sm" style="text-decoration:none;">🎛️ Open Admin Control (iOS)</a>
+        </div>
+      </div>
+
+      <div class="card" style="padding:18px;">
+        <h2 style="margin-top:0;font-size:18px;">🤖 Android (Instant PWA + APK Install)</h2>
+        <p style="font-size:13px;color:var(--muted);">Install directly from Chrome/Edge on Android, or build a standalone signed <strong>.apk</strong> file for sideloading across Lakshadweep riders & partners:</p>
+        <div style="font-size:13px;display:flex;flex-direction:column;gap:8px;margin-bottom:14px;">
+          <div><span class="step-badge">1</span> Tap <strong>Install App Now</strong> above (or Chrome Menu ⋮ → <strong>Install app</strong>).</div>
+          <div><span class="step-badge">2</span> For a standalone <code>.apk</code>, build with the pre-configured <code>eas.json</code> <code>preview</code> profile:</div>
+        </div>
+        <div class="code-box">cd mobile/apps/customer-app
+npm install
+npx eas build -p android --profile preview</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:8px;">
+          Download the generated <code>.apk</code> link from Expo and tap it on any Android phone (allow "Install unknown apps" once).
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:20px;margin-bottom:18px;">
+      <h2 style="margin-top:0;font-size:18px;">📦 Native iOS <code>.ipa</code> & Android <code>.apk</code> Build Profiles (All 3 Apps)</h2>
+      <p style="font-size:13px;color:var(--muted);">
+        Every mobile app includes <code>eas.json</code> with <strong>preview</strong> (downloadable Android <code>.apk</code> + internal iOS <code>.ipa</code>) and <strong>production</strong> (Play Store <code>.aab</code> + App Store <code>.ipa</code>), plus a GitHub Actions workflow (<code>.github/workflows/build-mobile.yml</code>).
+      </p>
+      <div class="grid" style="margin-bottom:12px;">
+        <div style="background:#f8fafc;padding:12px;border-radius:12px;border:1px solid var(--border);">
+          <strong>📱 Customer App</strong>
+          <div style="font-size:12px;color:var(--muted);">Bundle: <code>com.kadalcart.customer</code></div>
+          <div class="code-box" style="margin-top:8px;">cd mobile/apps/customer-app
+npx eas build -p ios --profile preview
+npx eas build -p android --profile preview</div>
+        </div>
+        <div style="background:#f8fafc;padding:12px;border-radius:12px;border:1px solid var(--border);">
+          <strong>🛵 Delivery Boy App</strong>
+          <div style="font-size:12px;color:var(--muted);">Bundle: <code>com.kadalcart.delivery</code></div>
+          <div class="code-box" style="margin-top:8px;">cd mobile/apps/delivery-app
+npx eas build -p ios --profile preview
+npx eas build -p android --profile preview</div>
+        </div>
+        <div style="background:#f8fafc;padding:12px;border-radius:12px;border:1px solid var(--border);">
+          <strong>🍽️ Hotel & Store Partner App</strong>
+          <div style="font-size:12px;color:var(--muted);">Bundle: <code>com.kadalcart.partner</code></div>
+          <div class="code-box" style="margin-top:8px;">cd mobile/apps/partner-app
+npx eas build -p ios --profile preview
+npx eas build -p android --profile preview</div>
+        </div>
+      </div>
+      <div style="font-size:13px;color:var(--muted);">
+        <strong>Installing the iOS <code>.ipa</code> on iPhone:</strong>
+        <ul style="margin:6px 0 0;padding-left:18px;">
+          <li><strong>Ad-Hoc / TestFlight (Official Apple):</strong> Run <code>npx eas device:create</code> to register test iPhones, build <code>.ipa</code> with <code>--profile preview</code>, and open the Expo install link in Safari — or submit via <code>eas submit -p ios</code> for TestFlight.</li>
+          <li><strong>Sideloading <code>.ipa</code> (AltStore / Sideloadly):</strong> Download the built <code>.ipa</code> from Expo and install via AltStore or Sideloadly from Windows/macOS onto any iPhone.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let deferredPrompt = null;
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+    });
+
+    const ua = navigator.userAgent || '';
+    const isIOS = /iPad|iPhone|iPod/.test(ua);
+    const isAndroid = /Android/.test(ua);
+    document.getElementById('device-detect').textContent = isIOS
+      ? 'Detected iOS device — Tap Share ↑ → Add to Home Screen in Safari, or use EAS .ipa below.'
+      : isAndroid
+      ? 'Detected Android device — Tap Install App Now for instant PWA install, or build APK below.'
+      : 'Open this page on iPhone/Android or use the EAS commands below to generate .ipa & .apk installers.';
+
+    async function triggerPwaInstall() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+      } else if (isIOS) {
+        alert('In Safari on iPhone/iPad: tap the Share button (↑) at the bottom, then tap "Add to Home Screen".');
+      } else {
+        alert('To install on Desktop/Android Chrome: click the Install icon in the browser address bar, or open this link on your iPhone/Android phone!');
+      }
+    }
+  </script>
+</body>
+</html>

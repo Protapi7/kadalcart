@@ -2,20 +2,21 @@
   <img src="web/logo.png" alt="KadalCart Logo" width="240" />
 </p>
 
-# KadalCart — Swiggy + Zomato + Instamart Food & Grocery Delivery Platform
+# KadalCart — Lakshadweep Islands Food & Grocery Delivery Platform
 
-**Live Public Demo (GitHub Pages):**
+**Live Public Apps (GitHub Pages):**
 - **4-Screen Live Suite:** https://protapi7.github.io/kadalcart/
 - **Customer App (Food & Grocery):** https://protapi7.github.io/kadalcart/customer.html
 - **Hotel & Store Owner App:** https://protapi7.github.io/kadalcart/partner.html
 - **Delivery Boy App:** https://protapi7.github.io/kadalcart/rider.html
 - **Full Control Admin Software:** https://protapi7.github.io/kadalcart/admin.html
+- **iOS IPA / Android APK / Mobile Install Hub:** https://protapi7.github.io/kadalcart/install.html
 
-A complete, multi-role Food & Grocery Delivery ecosystem built with:
+Serving **Kavaratti, Agatti, Minicoy, Amini, Kadmat, Andrott, Kalpeni, Kiltan, Chetlat, and Bitra** with:
 1. **Backend API + SQLite Database + Real-Time SSE** (`backend/`)
 2. **Full Control Super Admin Software** (`web/admin.html`)
-3. **Interactive Web Apps (Customer, Hotel/Store Partner, Delivery Boy)** (`web/`)
-4. **Android & iOS Native Mobile Apps (React Native + Expo)** (`mobile/apps/`)
+3. **Interactive Web & PWA Apps (Customer, Hotel/Store Partner, Delivery Boy)** (`web/`)
+4. **Android APK & iOS IPA Native Mobile Apps (React Native + Expo + EAS)** (`mobile/apps/`)
 
 ---
 
@@ -28,34 +29,33 @@ Start the backend + web suite:
 Or run `.\start.ps1`!
 
 Once running, open:
-- **4-Screen Live Suite (All Apps Side-by-Side):** `http://localhost:8080/`
-- **Customer App (Food + Instamart Grocery):** `http://localhost:8080/customer`
-- **Hotel & Grocery Owner App (Partner):** `http://localhost:8080/partner`
-- **Delivery Boy App (Rider):** `http://localhost:8080/rider`
-- **Your Full Control Software (Super Admin):** `http://localhost:8080/admin`
+- **4-Screen Live Suite:** `http://localhost:8080/`
+- **Customer App:** `http://localhost:8080/customer`
+- **Hotel & Grocery Owner App:** `http://localhost:8080/partner`
+- **Delivery Boy App:** `http://localhost:8080/rider`
+- **Your Full Control Software:** `http://localhost:8080/admin`
+- **Mobile Installer (iOS & Android):** `http://localhost:8080/install`
 
 ---
 
-## Running the Android & iOS Mobile Apps (React Native + Expo)
+## Building Android `.apk` & iOS `.ipa` Installers
 
-Each mobile app is configured with Android (`package`) and iOS (`bundleIdentifier`) in `app.json`:
-- `mobile/apps/customer-app` (`com.kadalcart.customer`)
-- `mobile/apps/delivery-app` (`com.kadalcart.delivery`)
-- `mobile/apps/partner-app` (`com.kadalcart.partner`)
+Each mobile app includes `app.json` and `eas.json` configured for Android (`com.kadalcart.*`) and iOS (`com.kadalcart.*`):
+- `mobile/apps/customer-app`
+- `mobile/apps/delivery-app`
+- `mobile/apps/partner-app`
 
-Install Node.js LTS (v20+), then inside any app folder:
 ```bash
+cd mobile/apps/customer-app
 npm install
-npx expo start        # Scan QR with Expo Go on Android or iOS
-npx expo run:android  # Build native Android APK/dev build
-npx expo run:ios      # Build native iOS app (macOS/EAS)
+npx eas build -p android --profile preview   # Generates downloadable .apk
+npx eas build -p ios --profile preview       # Generates internal/TestFlight .ipa
 ```
-> Note: Android Emulator uses `http://10.0.2.2:8080` automatically; for a physical phone on Wi-Fi, point `DEFAULT_API` in `App.tsx` to your PC's local LAN IP.
 
 ---
 
 ## Demo Accounts
 - **Super Admin (You):** `admin@kadalcart.app` / `admin123`
-- **Customer:** `customer@kadalcart.app` / `demo123`
-- **Hotel / Store Owner:** `hotel1@kadalcart.app` / `demo123` | Grocery Hub: `grocery@kadalcart.app` / `demo123`
+- **Customer (Kavaratti):** `customer@kadalcart.app` / `demo123`
+- **Hotel Owner (Coral Lagoon):** `hotel1@kadalcart.app` / `demo123` | **KadalMart Grocery:** `grocery@kadalcart.app` / `demo123`
 - **Delivery Rider:** `rider1@kadalcart.app` / `demo123`

@@ -1,6 +1,6 @@
 const PartnerApp = (() => {
   const ROLE_SCOPE = 'partner';
-  const { request, ensureDemoSession, switchDemoAccount, connectEvents, fmtMoney, fmtStatus, fmtTime, toast, esc } = window.ZestAPI;
+  const { request, ensureDemoSession, switchDemoAccount, connectEvents, fmtMoney, fmtStatus, fmtTime, toast, esc } = window.KadalAPI;
 
   let state = {
     user: null,

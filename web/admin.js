@@ -1,6 +1,6 @@
 const AdminApp = (() => {
   const ROLE_SCOPE = 'admin';
-  const { request, ensureDemoSession, connectEvents, fmtMoney, fmtStatus, fmtTime, toast, esc } = window.ZestAPI;
+  const { LAKSHADWEEP_ISLANDS, request, ensureDemoSession, connectEvents, fmtMoney, fmtStatus, fmtTime, toast, esc } = window.KadalAPI;
 
   let state = {
     tab: 'overview',
@@ -238,7 +238,7 @@ const AdminApp = (() => {
         <div style="overflow-x:auto;">
           <table>
             <thead>
-              <tr><th>Store</th><th>Type & Area</th><th>Rating</th><th>Commission %</th><th>Open</th><th>Featured</th><th>Approved</th></tr>
+              <tr><th>Store</th><th>Island & Area</th><th>Rating</th><th>Commission %</th><th>Open</th><th>Featured</th><th>Approved</th></tr>
             </thead>
             <tbody>
               ${state.stores.map((s) => `
@@ -247,7 +247,7 @@ const AdminApp = (() => {
                     <strong>${esc(s.image_emoji)} ${esc(s.name)}</strong>
                     <div style="font-size:11px;color:#94a3b8;">${esc(s.cuisine_or_category)} · ${s.item_count || 0} items</div>
                   </td>
-                  <td><span class="badge ${s.store_type === 'grocery' ? 'badge-delivered' : 'badge-preparing'}">${esc(s.store_type)}</span> · ${esc(s.area)}</td>
+                  <td><span class="badge ${s.store_type === 'grocery' ? 'badge-delivered' : 'badge-preparing'}">${esc(s.store_type)}</span> · 🏝️ ${esc(s.island || 'Kavaratti')} (${esc(s.area)})</td>
                   <td>⭐ ${s.rating} (${s.rating_count})</td>
                   <td>
                     <input type="number" step="1" min="0" max="50" class="input" style="width:74px;padding:5px 8px;" value="${Math.round(s.commission_rate * 100)}"
@@ -443,7 +443,10 @@ const AdminApp = (() => {
           ${partners.map((p) => `<option value="${p.id}">${esc(p.name)} (${esc(p.email)})</option>`).join('')}
         </select>
         <input class="input" name="cuisine_or_category" placeholder="Cuisines / Categories" required />
-        <input class="input" name="area" placeholder="Area (e.g. Indiranagar)" required />
+        <select class="input" name="island">
+          ${LAKSHADWEEP_ISLANDS.map((isl) => `<option value="${esc(isl)}">🏝️ ${esc(isl)} Island</option>`).join('')}
+        </select>
+        <input class="input" name="area" placeholder="Locality / Jetty (e.g. Lagoon Beach Road)" required />
         <input class="input" name="address" placeholder="Full Street Address" required />
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
           <input class="input" type="number" name="prep_time_mins" value="20" placeholder="Prep mins" />
@@ -463,10 +466,12 @@ const AdminApp = (() => {
       <form onsubmit="AdminApp.submitNewRider(event)" style="display:flex;flex-direction:column;gap:10px;">
         <input class="input" name="name" placeholder="Full Name" required />
         <input class="input" type="email" name="email" placeholder="Email" required />
-        <input class="input" name="phone" placeholder="Phone (+91-...)" required />
+        <input class="input" name="phone" placeholder="Phone (+91-9447...)" required />
         <input class="input" name="vehicle_type" value="Electric Scooter" placeholder="Vehicle Type" />
-        <input class="input" name="vehicle_number" placeholder="Plate Number (e.g. KA-01-EV-7777)" required />
-        <input class="input" name="zone" value="Indiranagar" placeholder="Zone" />
+        <input class="input" name="vehicle_number" placeholder="Plate Number (e.g. LD-01-EV-7777)" required />
+        <select class="input" name="zone">
+          ${LAKSHADWEEP_ISLANDS.map((isl) => `<option value="${esc(isl)}">🏝️ ${esc(isl)} Island Hub</option>`).join('')}
+        </select>
         <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px;">
           <button type="button" class="btn btn-outline" onclick="AdminApp.closeModal()">Cancel</button>
           <button type="submit" class="btn btn-primary">Add Rider</button>

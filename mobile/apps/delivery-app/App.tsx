@@ -120,7 +120,7 @@ export default function App() {
         </View>
 
         {activeTrips.map((o) => (
-          <View key={o.id} style={[styles.card, { borderColor: COLORS.swiggy, borderWidth: 1.5 }]}>
+          <View key={o.id} style={[styles.card, { borderColor: COLORS.aqua, borderWidth: 1.5 }]}>
             <Text style={styles.cardTitle}>
               ACTIVE: {o.order_code} · {o.store?.name}
             </Text>
@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
   title: { color: '#fff', fontSize: 20, fontWeight: '900' },
   sub: { color: '#94A3B8', fontSize: 12 },
   dutyBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10 },
-  online: { backgroundColor: COLORS.instamart },
+  online: { backgroundColor: COLORS.green },
   offline: { backgroundColor: COLORS.danger },
   dutyText: { color: '#fff', fontWeight: '800', fontSize: 12 },
   body: { flex: 1, padding: 14 },
@@ -203,8 +203,8 @@ const styles = StyleSheet.create({
   cardTitle: { color: '#fff', fontSize: 15, fontWeight: '800' },
   muted: { color: '#CBD5E1', fontSize: 12, marginTop: 3 },
   payout: { color: '#34D399', fontWeight: '800', marginTop: 6 },
-  primaryBtn: { backgroundColor: COLORS.swiggy, padding: 12, borderRadius: 10, alignItems: 'center', marginTop: 10 },
-  greenBtn: { backgroundColor: COLORS.instamart, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 10, alignItems: 'center' },
+  primaryBtn: { backgroundColor: COLORS.navy, padding: 12, borderRadius: 10, alignItems: 'center', marginTop: 10 },
+  greenBtn: { backgroundColor: COLORS.green, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 10, alignItems: 'center' },
   refreshBtn: { backgroundColor: '#334155', padding: 12, borderRadius: 10, alignItems: 'center', marginTop: 8, marginBottom: 24 },
   btnText: { color: '#fff', fontWeight: '800' },
   otpInput: {

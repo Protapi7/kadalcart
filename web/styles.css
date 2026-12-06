@@ -1,8 +1,9 @@
 /* KadalCart Shared Design System */
 :root {
-  --swiggy: #fc8019;
-  --zomato: #e23744;
-  --instamart: #0c831f;
+  --kadal-navy: #0b3b66;
+  --kadal-aqua: #00a8b5;
+  --kadal-coral: #ff6b35;
+  --kadal-green: #0c831f;
   --bg: #f8fafc;
   --surface: #ffffff;
   --surface-2: #f1f5f9;
@@ -43,10 +44,11 @@ button, input, select, textarea {
   transition: all 0.15s ease;
 }
 .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-.btn-primary { background: var(--swiggy); color: #fff; }
-.btn-primary:hover { filter: brightness(0.95); }
-.btn-zomato { background: var(--zomato); color: #fff; }
-.btn-green { background: var(--instamart); color: #fff; }
+.btn-primary { background: var(--kadal-navy); color: #fff; }
+.btn-primary:hover { filter: brightness(1.08); }
+.btn-coral { background: var(--kadal-coral); color: #fff; }
+.btn-aqua { background: var(--kadal-aqua); color: #fff; }
+.btn-green { background: var(--kadal-green); color: #fff; }
 .btn-dark { background: #0f172a; color: #fff; }
 .btn-outline { background: #fff; border-color: var(--border); color: var(--text); }
 .btn-outline:hover { background: var(--surface-2); }
@@ -116,7 +118,7 @@ button, input, select, textarea {
   background: #fff;
   color: var(--text);
 }
-.input:focus { outline: 2px solid rgba(252, 128, 25, 0.3); border-color: var(--swiggy); }
+.input:focus { outline: 2px solid rgba(0, 168, 181, 0.3); border-color: var(--kadal-aqua); }
 
 .toast-box {
   position: fixed;

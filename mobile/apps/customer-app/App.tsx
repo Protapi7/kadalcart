@@ -15,6 +15,7 @@ import { StatusBar } from 'expo-status-bar';
 import {
   COLORS,
   createApiClient,
+  LAKSHADWEEP_ISLANDS,
   MenuItem,
   Order,
   Store,
@@ -28,6 +29,7 @@ const api = createApiClient(DEFAULT_API);
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
+  const [island, setIsland] = useState<string>('All');
   const [mode, setMode] = useState<StoreType>('food');
   const [tab, setTab] = useState<'explore' | 'store' | 'orders'>('explore');
   const [search, setSearch] = useState('');
@@ -45,7 +47,7 @@ export default function App() {
         const login = await api.demoLogin('customer');
         api.setToken(login.token);
         setUser(login.user);
-        await refreshStores('food', '');
+        await refreshStores('food', '', 'All');
         await refreshOrders();
       } catch (e: any) {
         Alert.alert('Connection Error', e.message);
@@ -53,8 +55,8 @@ export default function App() {
     })();
   }, []);
 
-  async function refreshStores(nextMode = mode, q = search) {
-    const res = await api.getStores(nextMode, q);
+  async function refreshStores(nextMode = mode, q = search, nextIsland = island) {
+    const res = await api.getStores(nextMode, q, nextIsland);
     setStores(res.stores);
   }
 
@@ -104,7 +106,8 @@ export default function App() {
       const res = await api.placeOrder({
         store_id: cartStoreId,
         items: lineItems,
-        delivery_address: user.address || 'Indiranagar, Bengaluru',
+        delivery_address: user.address || 'Main Jetty Road, Kavaratti',
+        island: activeStore?.island || (island === 'All' ? 'Kavaratti' : island),
         payment_method: 'UPI',
         promo_code: promoCode,
       });
@@ -134,7 +137,7 @@ export default function App() {
           <Image source={require('./assets/logo.png')} style={{ width: 42, height: 34, resizeMode: 'contain' }} />
           <View>
             <Text style={styles.brand}>KadalCart</Text>
-            <Text style={styles.sub}>{user?.address || 'Select delivery location'}</Text>
+            <Text style={styles.sub}>{user?.address || 'Lakshadweep Islands'}</Text>
           </View>
         </View>
         <TouchableOpacity
@@ -152,27 +155,44 @@ export default function App() {
 
       {tab === 'explore' && (
         <ScrollView style={styles.body}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
+            {LAKSHADWEEP_ISLANDS.map((isl) => (
+              <TouchableOpacity
+                key={isl}
+                style={[styles.islandChip, island === isl && styles.islandChipActive]}
+                onPress={() => {
+                  setIsland(isl);
+                  refreshStores(mode, search, isl);
+                }}
+              >
+                <Text style={[styles.islandText, island === isl && styles.islandTextActive]}>
+                  🏝️ {isl === 'All' ? 'All Islands' : isl}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+
           <View style={styles.modeRow}>
             <TouchableOpacity
               style={[styles.modeBtn, mode === 'food' && styles.modeFoodActive]}
               onPress={() => {
                 setMode('food');
-                refreshStores('food', search);
+                refreshStores('food', search, island);
               }}
             >
               <Text style={[styles.modeText, mode === 'food' && styles.modeTextActive]}>
-                🍔 Food Delivery
+                🍔 Island Food
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.modeBtn, mode === 'grocery' && styles.modeGroceryActive]}
               onPress={() => {
                 setMode('grocery');
-                refreshStores('grocery', search);
+                refreshStores('grocery', search, island);
               }}
             >
               <Text style={[styles.modeText, mode === 'grocery' && styles.modeTextActive]}>
-                🛒 Instamart Grocery
+                🛒 KadalMart Grocery
               </Text>
             </TouchableOpacity>
           </View>
@@ -181,13 +201,13 @@ export default function App() {
             style={styles.searchInput}
             placeholder={
               mode === 'food'
-                ? 'Search restaurants, biryani, pizza...'
-                : 'Search milk, fruits, snacks...'
+                ? 'Search hotels, tuna biryani, dosa...'
+                : 'Search coconut, milk, water, rice...'
             }
             value={search}
             onChangeText={(txt) => {
               setSearch(txt);
-              refreshStores(mode, txt);
+              refreshStores(mode, txt, island);
             }}
           />
 
@@ -198,7 +218,7 @@ export default function App() {
                 <View style={{ flex: 1 }}>
                   <Text style={styles.storeTitle}>{s.name}</Text>
                   <Text style={styles.muted}>
-                    ⭐ {s.rating} · {s.prep_time_mins} mins · {s.area}
+                    ⭐ {s.rating} · {s.prep_time_mins} mins · 🏝️ {s.island} ({s.area})
                   </Text>
                   <Text style={styles.muted}>{s.cuisine_or_category}</Text>
                   {!!s.offer_tag && <Text style={styles.offerTag}>{s.offer_tag}</Text>}
@@ -212,14 +232,14 @@ export default function App() {
       {tab === 'store' && activeStore && (
         <ScrollView style={styles.body}>
           <TouchableOpacity onPress={() => setTab('explore')} style={{ marginBottom: 10 }}>
-            <Text style={{ color: COLORS.swiggy, fontWeight: '700' }}>← Back to Stores</Text>
+            <Text style={{ color: COLORS.navy, fontWeight: '700' }}>← Back to Island Stores</Text>
           </TouchableOpacity>
           <View style={styles.card}>
             <Text style={styles.storeTitle}>
               {activeStore.image_emoji} {activeStore.name}
             </Text>
             <Text style={styles.muted}>
-              ⭐ {activeStore.rating} · {activeStore.prep_time_mins} mins · {activeStore.address}
+              ⭐ {activeStore.rating} · {activeStore.prep_time_mins} mins · 🏝️ {activeStore.island}
             </Text>
           </View>
 
@@ -259,7 +279,7 @@ export default function App() {
 
       {tab === 'orders' && (
         <ScrollView style={styles.body}>
-          <Text style={styles.sectionHeading}>My Orders & Live Tracking</Text>
+          <Text style={styles.sectionHeading}>My KadalCart Orders</Text>
           {orders.map((o) => (
             <View key={o.id} style={styles.card}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -293,14 +313,14 @@ export default function App() {
             </Text>
             <TextInput
               style={styles.promoMini}
-              placeholder="Promo (SWIGGYIT)"
+              placeholder="Promo (KADAL50)"
               placeholderTextColor="#cbd5e1"
               value={promoCode}
               onChangeText={setPromoCode}
             />
           </View>
           <TouchableOpacity style={styles.payBtn} onPress={placeOrder}>
-            <Text style={{ color: COLORS.instamart, fontWeight: '900' }}>Place Order →</Text>
+            <Text style={{ color: COLORS.navy, fontWeight: '900' }}>Place Order →</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -319,11 +339,23 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  brand: { fontSize: 22, fontWeight: '900', color: COLORS.swiggy },
-  sub: { fontSize: 12, color: COLORS.muted, maxWidth: 220 },
+  brand: { fontSize: 22, fontWeight: '900', color: COLORS.navy },
+  sub: { fontSize: 12, color: COLORS.muted, maxWidth: 185 },
   ordersPill: { backgroundColor: COLORS.dark, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
   ordersPillText: { color: '#fff', fontWeight: '700', fontSize: 12 },
   body: { flex: 1, padding: 14 },
+  islandChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    marginRight: 8,
+  },
+  islandChipActive: { backgroundColor: COLORS.navy, borderColor: COLORS.navy },
+  islandText: { fontSize: 12, fontWeight: '700', color: COLORS.dark },
+  islandTextActive: { color: '#fff' },
   modeRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
   modeBtn: {
     flex: 1,
@@ -332,8 +364,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#E2E8F0',
     alignItems: 'center',
   },
-  modeFoodActive: { backgroundColor: COLORS.swiggy },
-  modeGroceryActive: { backgroundColor: COLORS.instamart },
+  modeFoodActive: { backgroundColor: COLORS.navy },
+  modeGroceryActive: { backgroundColor: COLORS.aqua },
   modeText: { fontWeight: '700', color: COLORS.dark },
   modeTextActive: { color: '#fff' },
   searchInput: {
@@ -356,7 +388,7 @@ const styles = StyleSheet.create({
   emoji: { fontSize: 40 },
   storeTitle: { fontSize: 16, fontWeight: '800', color: COLORS.dark },
   muted: { fontSize: 12, color: COLORS.muted, marginTop: 2 },
-  offerTag: { marginTop: 4, color: COLORS.zomato, fontWeight: '800', fontSize: 12 },
+  offerTag: { marginTop: 4, color: COLORS.aqua, fontWeight: '800', fontSize: 12 },
   itemRow: {
     backgroundColor: '#fff',
     borderRadius: 14,
@@ -372,23 +404,23 @@ const styles = StyleSheet.create({
   itemPrice: { fontSize: 14, fontWeight: '800', marginTop: 3 },
   addBtn: {
     borderWidth: 1.5,
-    borderColor: COLORS.instamart,
+    borderColor: COLORS.green,
     borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
-  addBtnText: { color: COLORS.instamart, fontWeight: '800' },
+  addBtnText: { color: COLORS.green, fontWeight: '800' },
   qtyBox: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1.5,
-    borderColor: COLORS.instamart,
+    borderColor: COLORS.green,
     borderRadius: 10,
   },
-  qtyBtn: { paddingHorizontal: 10, paddingVertical: 6, color: COLORS.instamart, fontWeight: '900', fontSize: 16 },
-  qtyNum: { fontWeight: '800', color: COLORS.instamart },
+  qtyBtn: { paddingHorizontal: 10, paddingVertical: 6, color: COLORS.green, fontWeight: '900', fontSize: 16 },
+  qtyNum: { fontWeight: '800', color: COLORS.green },
   sectionHeading: { fontSize: 18, fontWeight: '800', marginBottom: 12 },
-  statusBadge: { color: COLORS.swiggy, fontWeight: '800', fontSize: 11 },
+  statusBadge: { color: COLORS.aqua, fontWeight: '800', fontSize: 11 },
   otpBox: {
     marginTop: 8,
     backgroundColor: '#FEF3C7',
@@ -399,7 +431,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   cartBar: {
-    backgroundColor: COLORS.instamart,
+    backgroundColor: COLORS.navy,
     padding: 14,
     flexDirection: 'row',
     alignItems: 'center',

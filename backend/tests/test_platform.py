@@ -81,13 +81,22 @@ class KadalCartE2ETest(unittest.TestCase):
         return data["token"]
 
     def test_01_static_apps_served(self) -> None:
-        for path in ("/", "/admin", "/customer", "/partner", "/rider", "/shared.js", "/styles.css"):
+        for path in ("/", "/admin", "/customer", "/partner", "/rider", "/install", "/shared.js", "/styles.css", "/manifest.json"):
             status, body = invoke_handler("GET", path)
             self.assertEqual(status, 200, f"Failed serving {path}")
-            self.assertIsInstance(body, str)
-            self.assertTrue(len(body) > 50)
+            self.assertTrue(len(str(body)) > 50)
 
-    def test_02_catalog_food_and_grocery(self) -> None:
+    def test_02_catalog_food_grocery_and_lakshadweep_islands(self) -> None:
+        status, isl = invoke_handler("GET", "/api/islands")
+        self.assertEqual(status, 200)
+        self.assertIn("Kavaratti", isl["islands"])
+        self.assertIn("Agatti", isl["islands"])
+        self.assertIn("Minicoy", isl["islands"])
+
+        status, kavaratti = invoke_handler("GET", "/api/stores?type=food&island=Kavaratti")
+        self.assertEqual(status, 200)
+        self.assertTrue(all(s["island"] == "Kavaratti" for s in kavaratti["stores"]))
+
         status, food = invoke_handler("GET", "/api/stores?type=food")
         self.assertEqual(status, 200)
         self.assertGreaterEqual(len(food["stores"]), 4)
@@ -105,14 +114,14 @@ class KadalCartE2ETest(unittest.TestCase):
         partner_token = self.login("hotel1@kadalcart.app", "demo123")
         rider_token = self.login("rider1@kadalcart.app", "demo123")
 
-        # 1. Quote & Place Food Order with Promo SWIGGYIT
+        # 1. Quote & Place Food Order with Promo KADAL50
         status, quote_res = invoke_handler(
             "POST",
             "/api/orders/quote",
             {
                 "store_id": 1,
                 "items": [{"menu_item_id": 1, "quantity": 1}],
-                "promo_code": "SWIGGYIT",
+                "promo_code": "KADAL50",
                 "tip_amount": 20,
             },
             token=cust_token,
@@ -126,9 +135,10 @@ class KadalCartE2ETest(unittest.TestCase):
             {
                 "store_id": 1,
                 "items": [{"menu_item_id": 1, "quantity": 1}],
-                "promo_code": "SWIGGYIT",
+                "promo_code": "KADAL50",
                 "tip_amount": 20,
-                "delivery_address": "402 Skyview, Indiranagar",
+                "island": "Kavaratti",
+                "delivery_address": "Lagoon View Road, Kavaratti",
                 "payment_method": "UPI",
             },
             token=cust_token,
@@ -198,16 +208,17 @@ class KadalCartE2ETest(unittest.TestCase):
         admin_token = self.login("admin@kadalcart.app", "admin123")
 
         _, detail_before = invoke_handler("GET", "/api/stores/5")
-        milk_before = next(i for i in detail_before["items"] if i["id"] == 19)
+        milk_before = next(i for i in detail_before["items"] if i["id"] == 18)
 
         st, g_order = invoke_handler(
             "POST",
             "/api/orders",
             {
                 "store_id": 5,
-                "items": [{"menu_item_id": 19, "quantity": 3}],
+                "items": [{"menu_item_id": 18, "quantity": 3}],
                 "promo_code": "",
-                "delivery_address": "12B Palm Grove",
+                "island": "Kavaratti",
+                "delivery_address": "Secretariat Road, Kavaratti",
                 "payment_method": "COD",
             },
             token=cust_token,
@@ -216,10 +227,10 @@ class KadalCartE2ETest(unittest.TestCase):
         self.assertEqual(g_order["order"]["order_type"], "grocery")
 
         _, detail_after = invoke_handler("GET", "/api/stores/5")
-        milk_after = next(i for i in detail_after["items"] if i["id"] == 19)
+        milk_after = next(i for i in detail_after["items"] if i["id"] == 18)
         self.assertEqual(milk_after["stock_qty"], milk_before["stock_qty"] - 3)
 
-        # Admin updates surge_multiplier to 2.0 and verifies quote delivery fee doubles
+        # Admin updates surge_multiplier to 2.0 and verifies quote delivery fee doubles (30 * 2 = 60)
         st, _ = invoke_handler(
             "PATCH",
             "/api/settings",
@@ -230,11 +241,11 @@ class KadalCartE2ETest(unittest.TestCase):
         st, q_surge = invoke_handler(
             "POST",
             "/api/orders/quote",
-            {"store_id": 5, "items": [{"menu_item_id": 19, "quantity": 1}]},
+            {"store_id": 5, "items": [{"menu_item_id": 18, "quantity": 1}]},
             token=cust_token,
         )
         self.assertEqual(st, 200)
-        self.assertEqual(q_surge["quote"]["delivery_fee"], 70.0)
+        self.assertEqual(q_surge["quote"]["delivery_fee"], 60.0)
 
         # Admin assigns rider & inspects KPIs
         g_id = g_order["order"]["id"]

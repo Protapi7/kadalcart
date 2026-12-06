@@ -1,0 +1,57 @@
+name: Build KadalCart Android APK & iOS IPA (EAS)
+
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: Which KadalCart mobile app to build
+        required: true
+        default: customer-app
+        type: choice
+        options:
+          - customer-app
+          - delivery-app
+          - partner-app
+      platform:
+        description: Target mobile platform
+        required: true
+        default: all
+        type: choice
+        options:
+          - android
+          - ios
+          - all
+      profile:
+        description: EAS Build profile (preview = APK / internal IPA)
+        required: true
+        default: preview
+        type: choice
+        options:
+          - preview
+          - production
+
+jobs:
+  eas-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Expo & EAS CLI
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install dependencies
+        working-directory: mobile/apps/${{ inputs.app }}
+        run: npm install
+
+      - name: Run EAS Build (APK / IPA)
+        working-directory: mobile/apps/${{ inputs.app }}
+        run: npx eas build --platform ${{ inputs.platform }} --profile ${{ inputs.profile }} --non-interactive

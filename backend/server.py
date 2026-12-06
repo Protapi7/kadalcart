@@ -22,7 +22,7 @@ from urllib.parse import parse_qs, urlparse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from auth import create_token, verify_token  # noqa: E402
-from db import _DB_LOCK, get_conn, hash_password, init_db  # noqa: E402
+from db import LAKSHADWEEP_ISLANDS, _DB_LOCK, get_conn, hash_password, init_db  # noqa: E402
 
 WEB_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web")
 
@@ -128,9 +128,9 @@ def calculate_quote(
 
     subtotal = round(subtotal, 2)
     settings = get_settings_map(conn)
-    base_delivery = float(settings.get("base_delivery_fee", "35"))
+    base_delivery = float(settings.get("base_delivery_fee", "30"))
     free_threshold = float(settings.get("free_delivery_threshold", "499"))
-    platform_fee = float(settings.get("platform_fee", "6"))
+    platform_fee = float(settings.get("platform_fee", "5"))
     gst_percent = float(settings.get("gst_percent", "5"))
     surge = float(settings.get("surge_multiplier", "1.0"))
     rider_base = float(settings.get("rider_base_payout", "40"))
@@ -204,7 +204,7 @@ def hydrate_order(conn: sqlite3.Connection, order_row: sqlite3.Row) -> Dict[str,
     )
     store = row_to_dict(
         conn.execute(
-            "SELECT id, name, store_type, area, address, image_emoji, prep_time_mins FROM stores WHERE id = ?",
+            "SELECT id, name, store_type, area, island, address, image_emoji, prep_time_mins FROM stores WHERE id = ?",
             (order["store_id"],),
         ).fetchone()
     )
@@ -425,6 +425,7 @@ class KadalCartHandler(BaseHTTPRequestHandler):
             "/customer": "customer.html",
             "/partner": "partner.html",
             "/rider": "rider.html",
+            "/install": "install.html",
         }
         rel = routes.get(path, path.lstrip("/"))
         safe_path = os.path.normpath(os.path.join(WEB_DIR, rel))
@@ -473,8 +474,13 @@ class KadalCartHandler(BaseHTTPRequestHandler):
             self._send_json({"settings": get_settings_map(conn)})
             return
 
+        if path == "/api/islands":
+            self._send_json({"islands": LAKSHADWEEP_ISLANDS})
+            return
+
         if path == "/api/stores":
             store_type = qs.get("type", [""])[0]
+            island = qs.get("island", [""])[0].strip()
             search = qs.get("search", [""])[0].strip().lower()
             veg_only = qs.get("veg", ["0"])[0] == "1"
             include_all = qs.get("include_all", ["0"])[0] == "1"
@@ -487,15 +493,18 @@ class KadalCartHandler(BaseHTTPRequestHandler):
             if store_type in ("food", "grocery"):
                 clauses.append("store_type = ?")
                 params.append(store_type)
+            if island and island.lower() != "all":
+                clauses.append("LOWER(island) = ?")
+                params.append(island.lower())
             if veg_only:
                 clauses.append("is_pure_veg = 1")
             if owner_id:
                 clauses.append("owner_id = ?")
                 params.append(int(owner_id))
             if search:
-                clauses.append("(LOWER(name) LIKE ? OR LOWER(cuisine_or_category) LIKE ? OR LOWER(area) LIKE ?)")
+                clauses.append("(LOWER(name) LIKE ? OR LOWER(cuisine_or_category) LIKE ? OR LOWER(area) LIKE ? OR LOWER(island) LIKE ?)")
                 like = f"%{search}%"
-                params.extend([like, like, like])
+                params.extend([like, like, like, like])
 
             where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
             stores = rows_to_list(
@@ -785,11 +794,11 @@ class KadalCartHandler(BaseHTTPRequestHandler):
                     """
                     INSERT INTO orders (
                         order_code, customer_id, store_id, rider_id, order_type, status,
-                        delivery_address, payment_method, payment_status, subtotal, discount,
+                        delivery_address, island, payment_method, payment_status, subtotal, discount,
                         promo_code, delivery_fee, platform_fee, tax_amount, tip_amount,
                         total_amount, commission_amount, store_payout, rider_payout,
                         delivery_otp, customer_note, created_at, updated_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         order_code,
@@ -799,6 +808,7 @@ class KadalCartHandler(BaseHTTPRequestHandler):
                         quote["store"]["store_type"],
                         initial_status,
                         delivery_address,
+                        body.get("island") or quote["store"].get("island") or "Kavaratti",
                         payment_method,
                         "pending" if payment_method == "COD" else "paid",
                         quote["subtotal"],
@@ -979,27 +989,28 @@ class KadalCartHandler(BaseHTTPRequestHandler):
                 cur = conn.execute(
                     """
                     INSERT INTO stores (
-                        owner_id, name, store_type, cuisine_or_category, description, address, area,
+                        owner_id, name, store_type, cuisine_or_category, description, address, area, island,
                         prep_time_mins, cost_for_two, is_pure_veg, is_open, is_featured, is_approved,
                         commission_rate, banner_color, image_emoji, offer_tag, created_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, 1, ?, ?, ?, ?, ?)
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, 1, ?, ?, ?, ?, ?)
                     """,
                     (
                         owner_id,
                         name,
                         store_type,
-                        body.get("cuisine_or_category", "Multi-Cuisine" if store_type == "food" else "Daily Essentials"),
+                        body.get("cuisine_or_category", "Island Cuisine" if store_type == "food" else "Island Essentials"),
                         body.get("description", ""),
-                        body.get("address", "Main Market Road"),
+                        body.get("address", "Main Jetty Road"),
                         body.get("area", "Central"),
-                        int(body.get("prep_time_mins") or (25 if store_type == "food" else 12)),
+                        body.get("island", "Kavaratti"),
+                        int(body.get("prep_time_mins") or (22 if store_type == "food" else 12)),
                         int(body.get("cost_for_two") or 350),
                         1 if body.get("is_pure_veg") else 0,
                         1 if body.get("is_featured") else 0,
-                        float(body.get("commission_rate") or (0.18 if store_type == "food" else 0.12)),
-                        body.get("banner_color", "#FC8019" if store_type == "food" else "#0C831F"),
+                        float(body.get("commission_rate") or (0.16 if store_type == "food" else 0.12)),
+                        body.get("banner_color", "#0B3B66" if store_type == "food" else "#00A8B5"),
                         body.get("image_emoji", "🍽️" if store_type == "food" else "🛒"),
-                        body.get("offer_tag", "NEW PARTNER"),
+                        body.get("offer_tag", "NEW ISLAND PARTNER"),
                         now_iso(),
                     ),
                 )
@@ -1102,13 +1113,13 @@ class KadalCartHandler(BaseHTTPRequestHandler):
                     self._send_error_json("Email already exists", 409)
                     return
                 cur = conn.execute(
-                    "INSERT INTO users (name, email, phone, password_hash, role, avatar, address, created_at) VALUES (?, ?, ?, ?, 'rider', '🛵', ?, ?)",
-                    (name, email, phone, hash_password(body.get("password") or "demo123"), body.get("zone", "Central"), now_iso()),
+                    "INSERT INTO users (name, email, phone, password_hash, role, avatar, address, island, created_at) VALUES (?, ?, ?, ?, 'rider', '🛵', ?, ?, ?)",
+                    (name, email, phone, hash_password(body.get("password") or "demo123"), body.get("zone", "Kavaratti"), body.get("zone", "Kavaratti"), now_iso()),
                 )
                 uid = cur.lastrowid
                 rcur = conn.execute(
                     "INSERT INTO riders (user_id, vehicle_type, vehicle_number, zone, is_online, is_available, is_approved) VALUES (?, ?, ?, ?, 1, 1, 1)",
-                    (uid, body.get("vehicle_type", "Bike"), body.get("vehicle_number", f"KA-01-KC-{2000+uid}"), body.get("zone", "Central")),
+                    (uid, body.get("vehicle_type", "E-Scooter"), body.get("vehicle_number", f"LD-01-KC-{2000+uid}"), body.get("zone", "Kavaratti")),
                 )
                 conn.commit()
                 rider = row_to_dict(
@@ -1141,7 +1152,7 @@ class KadalCartHandler(BaseHTTPRequestHandler):
 
             allowed = ["is_open", "prep_time_mins", "offer_tag", "description"]
             if user["role"] == "admin":
-                allowed.extend(["is_approved", "is_featured", "commission_rate", "name", "area"])
+                allowed.extend(["is_approved", "is_featured", "commission_rate", "name", "area", "island"])
             updates = []
             vals: List[Any] = []
             for field in allowed:

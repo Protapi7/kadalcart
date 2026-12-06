@@ -1,0 +1,18 @@
+{
+  "name": "KadalCart — Lakshadweep Food & Grocery",
+  "short_name": "KadalCart",
+  "description": "Lakshadweep Islands Food & Grocery Delivery Platform — Customer, Delivery Rider, Hotel Partner & Admin Control.",
+  "start_url": "./customer.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#0B3B66",
+  "icons": [
+    {
+      "src": "./logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

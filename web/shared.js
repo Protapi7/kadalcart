@@ -1,19 +1,32 @@
 /**
  * Shared API, Auth, SSE/BroadcastChannel, and Static-Host Live Engine
- * for KadalCart Web Apps.
- * - Automatically talks to the Python REST API + SSE when hosted on localhost/backend.
+ * for KadalCart (Lakshadweep Food & Grocery Delivery Platform).
+ * - Uses the Python REST API + SSE when hosted on localhost/backend.
  * - Seamlessly runs an in-browser localStorage + BroadcastChannel engine when hosted
- *   on static hosts like GitHub Pages (https://<user>.github.io/kadalcart/).
+ *   on GitHub Pages or static file hosting.
  */
-window.ZestAPI = (() => {
+window.KadalAPI = (() => {
   const API_BASE = window.location.origin;
   const IS_STATIC_HOST =
     window.location.hostname.endsWith('github.io') ||
     window.location.protocol === 'file:';
 
+  const LAKSHADWEEP_ISLANDS = [
+    'Kavaratti',
+    'Agatti',
+    'Minicoy',
+    'Amini',
+    'Kadmat',
+    'Andrott',
+    'Kalpeni',
+    'Kiltan',
+    'Chetlat',
+    'Bitra',
+  ];
+
   let useLocalEngine = IS_STATIC_HOST;
   const BC = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('kadalcart_events') : null;
-  const DB_KEY = 'kadalcart_browser_db_v1';
+  const DB_KEY = 'kadalcart_lakshadweep_db_v2';
 
   function tokenKey(roleScope) {
     return `kadalcart_token_${roleScope || 'default'}`;
@@ -28,7 +41,6 @@ window.ZestAPI = (() => {
     else localStorage.removeItem(tokenKey(roleScope));
   }
 
-  // ---------------- IN-BROWSER ENGINE FOR GITHUB PAGES ----------------
   function nowIso() {
     return new Date().toISOString().slice(0, 19);
   }
@@ -42,62 +54,64 @@ window.ZestAPI = (() => {
     }
     const ts = nowIso();
     const seeded = {
+      islands: LAKSHADWEEP_ISLANDS,
       users: [
-        { id: 1, name: 'Super Admin', email: 'admin@kadalcart.app', phone: '+91-9000000001', role: 'admin', avatar: '👑', address: 'KadalCart HQ, Coastal Road', wallet_balance: 0, is_active: 1, created_at: ts },
-        { id: 2, name: 'Aarav Sharma', email: 'customer@kadalcart.app', phone: '+91-9876543210', role: 'customer', avatar: '🧑', address: 'Flat 402, Skyview Residency, Indiranagar', wallet_balance: 850, is_active: 1, created_at: ts },
-        { id: 3, name: 'Priya Nair', email: 'priya@kadalcart.app', phone: '+91-9876501234', role: 'customer', avatar: '👩', address: '12B, Palm Grove Apartments, Koramangala', wallet_balance: 420, is_active: 1, created_at: ts },
-        { id: 4, name: 'Chef Vikram (Spice Route)', email: 'hotel1@kadalcart.app', phone: '+91-9811111111', role: 'partner', avatar: '👨‍🍳', address: '100 Feet Road, Indiranagar', wallet_balance: 0, is_active: 1, created_at: ts },
-        { id: 5, name: 'Marco Rossi (Napoli Crust)', email: 'hotel2@kadalcart.app', phone: '+91-9822222222', role: 'partner', avatar: '🍕', address: 'Church Street, Central', wallet_balance: 0, is_active: 1, created_at: ts },
-        { id: 6, name: 'Meera Iyer (Udupi Sagar)', email: 'hotel3@kadalcart.app', phone: '+91-9833333333', role: 'partner', avatar: '🍛', address: 'Jayanagar 4th Block', wallet_balance: 0, is_active: 1, created_at: ts },
-        { id: 7, name: 'KadalMart Hub Manager', email: 'grocery@kadalcart.app', phone: '+91-9844444444', role: 'partner', avatar: '🛒', address: 'Domlur Dark Store #04', wallet_balance: 0, is_active: 1, created_at: ts },
-        { id: 8, name: 'Rohan Verma', email: 'rider1@kadalcart.app', phone: '+91-9711111111', role: 'rider', avatar: '🛵', address: 'Indiranagar Hub', wallet_balance: 0, is_active: 1, created_at: ts },
-        { id: 9, name: 'Karthik Raj', email: 'rider2@kadalcart.app', phone: '+91-9722222222', role: 'rider', avatar: '🏍️', address: 'Koramangala Hub', wallet_balance: 0, is_active: 1, created_at: ts },
-        { id: 10, name: 'Imran Khan', email: 'rider3@kadalcart.app', phone: '+91-9733333333', role: 'rider', avatar: '🚲', address: 'MG Road Hub', wallet_balance: 0, is_active: 1, created_at: ts },
+        { id: 1, name: 'KadalCart Admin', email: 'admin@kadalcart.app', phone: '+91-9447000001', role: 'admin', avatar: '👑', address: 'Main Jetty HQ, Kavaratti', island: 'Kavaratti', wallet_balance: 0, is_active: 1, created_at: ts },
+        { id: 2, name: 'Ameen Koya', email: 'customer@kadalcart.app', phone: '+91-9447123456', role: 'customer', avatar: '🧑', address: 'Lagoon View Road, Near Secretariat, Kavaratti', island: 'Kavaratti', wallet_balance: 850, is_active: 1, created_at: ts },
+        { id: 3, name: 'Fathima Beevi', email: 'fathima@kadalcart.app', phone: '+91-9447654321', role: 'customer', avatar: '👩', address: 'Eastern Jetty Colony, Agatti Island', island: 'Agatti', wallet_balance: 420, is_active: 1, created_at: ts },
+        { id: 4, name: 'Chef Hameed (Coral Lagoon)', email: 'hotel1@kadalcart.app', phone: '+91-9447111111', role: 'partner', avatar: '👨‍🍳', address: 'Lagoon Beach Road, Kavaratti', island: 'Kavaratti', wallet_balance: 0, is_active: 1, created_at: ts },
+        { id: 5, name: 'Ibrahim Reef Grill', email: 'hotel2@kadalcart.app', phone: '+91-9447222222', role: 'partner', avatar: '🐟', address: 'Airport Road, Agatti Island', island: 'Agatti', wallet_balance: 0, is_active: 1, created_at: ts },
+        { id: 6, name: 'Amina Kitchen (Minicoy)', email: 'hotel3@kadalcart.app', phone: '+91-9447333333', role: 'partner', avatar: '🍛', address: 'Bada Village, Minicoy Island', island: 'Minicoy', wallet_balance: 0, is_active: 1, created_at: ts },
+        { id: 7, name: 'KadalMart Island Hub', email: 'grocery@kadalcart.app', phone: '+91-9447444444', role: 'partner', avatar: '🛒', address: 'Central Market Hub, Kavaratti', island: 'Kavaratti', wallet_balance: 0, is_active: 1, created_at: ts },
+        { id: 8, name: 'Salman Ali', email: 'rider1@kadalcart.app', phone: '+91-9447555111', role: 'rider', avatar: '🛵', address: 'Kavaratti Jetty Hub', island: 'Kavaratti', wallet_balance: 0, is_active: 1, created_at: ts },
+        { id: 9, name: 'Niyas P.', email: 'rider2@kadalcart.app', phone: '+91-9447555222', role: 'rider', avatar: '🏍️', address: 'Agatti Hub', island: 'Agatti', wallet_balance: 0, is_active: 1, created_at: ts },
+        { id: 10, name: 'Rashid M.', email: 'rider3@kadalcart.app', phone: '+91-9447555333', role: 'rider', avatar: '🚲', address: 'Kadmat & Minicoy Hub', island: 'Minicoy', wallet_balance: 0, is_active: 1, created_at: ts },
       ],
       riders: [
-        { id: 1, user_id: 8, vehicle_type: 'Electric Scooter', vehicle_number: 'KA-01-EV-4821', zone: 'Indiranagar', is_online: 1, is_available: 1, is_approved: 1, rating: 4.9, total_deliveries: 148, earnings_today: 360, earnings_total: 24800 },
-        { id: 2, user_id: 9, vehicle_type: 'Motorbike', vehicle_number: 'KA-05-MJ-9012', zone: 'Koramangala', is_online: 1, is_available: 1, is_approved: 1, rating: 4.8, total_deliveries: 214, earnings_today: 490, earnings_total: 38120 },
-        { id: 3, user_id: 10, vehicle_type: 'E-Bike', vehicle_number: 'KA-03-EB-1190', zone: 'Central', is_online: 0, is_available: 1, is_approved: 1, rating: 4.7, total_deliveries: 89, earnings_today: 0, earnings_total: 12450 },
+        { id: 1, user_id: 8, vehicle_type: 'Electric Scooter', vehicle_number: 'LD-01-EV-1042', zone: 'Kavaratti', is_online: 1, is_available: 1, is_approved: 1, rating: 4.9, total_deliveries: 148, earnings_today: 360, earnings_total: 24800 },
+        { id: 2, user_id: 9, vehicle_type: 'Motorbike', vehicle_number: 'LD-02-MJ-2089', zone: 'Agatti', is_online: 1, is_available: 1, is_approved: 1, rating: 4.8, total_deliveries: 214, earnings_today: 490, earnings_total: 38120 },
+        { id: 3, user_id: 10, vehicle_type: 'Cargo E-Bike', vehicle_number: 'LD-03-EB-3110', zone: 'Minicoy', is_online: 1, is_available: 1, is_approved: 1, rating: 4.7, total_deliveries: 89, earnings_today: 180, earnings_total: 12450 },
       ],
       stores: [
-        { id: 1, owner_id: 4, name: 'Royal Spice Route', store_type: 'food', cuisine_or_category: 'Biryani, North Indian, Kebabs', description: 'Authentic dum biryanis & tandoor platters', address: '100 Feet Road, Indiranagar', area: 'Indiranagar', rating: 4.6, rating_count: 1840, prep_time_mins: 28, cost_for_two: 600, is_pure_veg: 0, is_open: 1, is_featured: 1, is_approved: 1, commission_rate: 0.20, banner_color: '#0B3B66', image_emoji: '🍛', offer_tag: '50% OFF up to ₹100' },
-        { id: 2, owner_id: 5, name: 'Napoli Woodfire Crust', store_type: 'food', cuisine_or_category: 'Pizza, Pasta, Italian, Desserts', description: '48-hour fermented Neapolitan sourdough pizzas', address: 'Church Street, MG Road', area: 'Central', rating: 4.7, rating_count: 960, prep_time_mins: 25, cost_for_two: 750, is_pure_veg: 0, is_open: 1, is_featured: 1, is_approved: 1, commission_rate: 0.22, banner_color: '#E23744', image_emoji: '🍕', offer_tag: 'FREE Delivery + ₹75 OFF' },
-        { id: 3, owner_id: 6, name: 'Udupi Heritage Sagar', store_type: 'food', cuisine_or_category: 'South Indian, Dosa, Filter Coffee', description: 'Pure vegetarian crispy dosas & idli vadas', address: '4th Block, Jayanagar', area: 'Jayanagar', rating: 4.8, rating_count: 3200, prep_time_mins: 18, cost_for_two: 250, is_pure_veg: 1, is_open: 1, is_featured: 1, is_approved: 1, commission_rate: 0.16, banner_color: '#1BA672', image_emoji: '🥘', offer_tag: 'Items at ₹99' },
-        { id: 4, owner_id: 4, name: 'Wok & Flame Street', store_type: 'food', cuisine_or_category: 'Chinese, Momos, Noodles, Bowls', description: 'Smoky wok-tossed noodles & dimsums', address: '80 Feet Road, Koramangala', area: 'Koramangala', rating: 4.4, rating_count: 710, prep_time_mins: 22, cost_for_two: 450, is_pure_veg: 0, is_open: 1, is_featured: 0, is_approved: 1, commission_rate: 0.18, banner_color: '#D97706', image_emoji: '🍜', offer_tag: '20% OFF above ₹299' },
-        { id: 5, owner_id: 7, name: 'KadalMart Instamart Express', store_type: 'grocery', cuisine_or_category: 'Fruits, Vegetables, Dairy, Snacks, Staples', description: 'Groceries & daily essentials delivered in 12 mins', address: 'Domlur Dark Store #04', area: 'Indiranagar', rating: 4.8, rating_count: 5420, prep_time_mins: 12, cost_for_two: 300, is_pure_veg: 1, is_open: 1, is_featured: 1, is_approved: 1, commission_rate: 0.12, banner_color: '#00A8B5', image_emoji: '🛒', offer_tag: '12-MIN DELIVERY' },
-        { id: 6, owner_id: 7, name: 'FreshBasket Organic Mart', store_type: 'grocery', cuisine_or_category: 'Organic Produce, Bakery, Beverages, Care', description: 'Farm-fresh organic greens, artisan breads & cold-pressed juices', address: 'Koramangala 6th Block', area: 'Koramangala', rating: 4.6, rating_count: 1280, prep_time_mins: 15, cost_for_two: 400, is_pure_veg: 1, is_open: 1, is_featured: 1, is_approved: 1, commission_rate: 0.14, banner_color: '#0C831F', image_emoji: '🥦', offer_tag: 'FLAT ₹50 OFF on Fresh' },
+        { id: 1, owner_id: 4, name: 'Coral Lagoon Kitchen', store_type: 'food', cuisine_or_category: 'Lakshadweep Tuna, Biryani, Malabar Parotta', description: 'Authentic island tuna curries, dum biryani & coastal grills', address: 'Lagoon Beach Road, Kavaratti', area: 'Secretariat & Jetty', island: 'Kavaratti', rating: 4.8, rating_count: 1840, prep_time_mins: 22, cost_for_two: 450, is_pure_veg: 0, is_open: 1, is_featured: 1, is_approved: 1, commission_rate: 0.16, banner_color: '#0B3B66', image_emoji: '🍛', offer_tag: '50% OFF up to ₹120' },
+        { id: 2, owner_id: 5, name: 'Agatti Reef & Grill', store_type: 'food', cuisine_or_category: 'Grilled Reef Fish, Pizza, Seafood Platters', description: 'Fresh catch grilled over coconut husk & woodfire pizzas', address: 'Airport Approach Road, Agatti', area: 'Airport & Eastern Jetty', island: 'Agatti', rating: 4.7, rating_count: 960, prep_time_mins: 25, cost_for_two: 600, is_pure_veg: 0, is_open: 1, is_featured: 1, is_approved: 1, commission_rate: 0.18, banner_color: '#008B9A', image_emoji: '🐟', offer_tag: 'FREE Delivery + ₹100 OFF' },
+        { id: 3, owner_id: 6, name: 'Minicoy Spice Harbour', store_type: 'food', cuisine_or_category: 'Mas Riha, Appam, Dosa, Island Chai', description: 'Traditional Minicoy flavours, crispy dosas & morning snacks', address: 'Bada Village Road, Minicoy', area: 'Bada & Lighthouse', island: 'Minicoy', rating: 4.8, rating_count: 1420, prep_time_mins: 18, cost_for_two: 280, is_pure_veg: 0, is_open: 1, is_featured: 1, is_approved: 1, commission_rate: 0.15, banner_color: '#0B3B66', image_emoji: '🥘', offer_tag: 'Combos at ₹99' },
+        { id: 4, owner_id: 4, name: 'Kadmat Palm Café & Veg', store_type: 'food', cuisine_or_category: 'South Indian, Pure Veg Meals, Fresh Juices', description: 'Pure vegetarian island meals, dosas & cold tropical shakes', address: 'North Jetty Road, Kadmat', area: 'Kadmat Beach', island: 'Kadmat', rating: 4.6, rating_count: 610, prep_time_mins: 20, cost_for_two: 250, is_pure_veg: 1, is_open: 1, is_featured: 0, is_approved: 1, commission_rate: 0.14, banner_color: '#0C831F', image_emoji: '🥥', offer_tag: '20% OFF above ₹249' },
+        { id: 5, owner_id: 7, name: 'KadalMart Island Express', store_type: 'grocery', cuisine_or_category: 'Coconuts, Dairy, Rice, Water, Produce', description: 'Island groceries & essentials delivered in 12 mins', address: 'Central Market Hub, Kavaratti', area: 'Kavaratti Central', island: 'Kavaratti', rating: 4.9, rating_count: 5420, prep_time_mins: 12, cost_for_two: 300, is_pure_veg: 1, is_open: 1, is_featured: 1, is_approved: 1, commission_rate: 0.12, banner_color: '#00A8B5', image_emoji: '🛒', offer_tag: '12-MIN ISLAND DELIVERY' },
+        { id: 6, owner_id: 7, name: 'Agatti & Amini Fresh Mart', store_type: 'grocery', cuisine_or_category: 'Fresh Produce, Bakery, Beverages, Care', description: 'Fresh coconuts, farm produce, bread & daily household needs', address: 'Jetty Bazaar, Agatti', area: 'Agatti & Amini', island: 'Agatti', rating: 4.7, rating_count: 1280, prep_time_mins: 15, cost_for_two: 350, is_pure_veg: 1, is_open: 1, is_featured: 1, is_approved: 1, commission_rate: 0.12, banner_color: '#0C831F', image_emoji: '🥦', offer_tag: 'FLAT ₹50 OFF on Fresh' },
       ],
       items: [
-        { id: 1, store_id: 1, name: 'Hyderabadi Chicken Dum Biryani', category: 'Biryani', description: 'Slow-cooked aromatic basmati rice with marinated chicken & saffron', price: 329, original_price: 369, unit: '500g Bowl', is_veg: 0, is_bestseller: 1, in_stock: 1, stock_qty: 45, image_emoji: '🍛' },
-        { id: 2, store_id: 1, name: 'Subz Nizami Veg Biryani', category: 'Biryani', description: 'Fragrant saffron basmati layered with spiced veggies & paneer', price: 269, original_price: 299, unit: '500g Bowl', is_veg: 1, is_bestseller: 1, in_stock: 1, stock_qty: 60, image_emoji: '🍚' },
-        { id: 3, store_id: 1, name: 'Paneer Tikka Butter Masala', category: 'Main Course', description: 'Char-grilled cottage cheese cubes in rich makhani gravy', price: 289, original_price: null, unit: '350g', is_veg: 1, is_bestseller: 1, in_stock: 1, stock_qty: 40, image_emoji: '🧈' },
-        { id: 4, store_id: 1, name: 'Garlic Butter Naan (2 Pcs)', category: 'Breads', description: 'Tandoor-baked leavened flatbread brushed with garlic butter', price: 99, original_price: null, unit: '2 Pcs', is_veg: 1, is_bestseller: 0, in_stock: 1, stock_qty: 100, image_emoji: '🫓' },
-        { id: 5, store_id: 2, name: 'Classic Margherita Woodfire Pizza', category: 'Pizzas', description: 'San Marzano tomato sauce, buffalo mozzarella & basil', price: 349, original_price: 399, unit: '10-inch', is_veg: 1, is_bestseller: 1, in_stock: 1, stock_qty: 35, image_emoji: '🍕' },
-        { id: 6, store_id: 2, name: 'Smoky Pepperoni & Hot Honey', category: 'Pizzas', description: 'Crispy pepperoni, aged mozzarella & chili wild honey', price: 459, original_price: 499, unit: '10-inch', is_veg: 0, is_bestseller: 1, in_stock: 1, stock_qty: 25, image_emoji: '🍕' },
-        { id: 7, store_id: 2, name: 'Truffle Mushroom Alfredo Pasta', category: 'Pasta', description: 'Fettuccine tossed in roasted garlic cream & truffle oil', price: 339, original_price: null, unit: '400g', is_veg: 1, is_bestseller: 0, in_stock: 1, stock_qty: 30, image_emoji: '🍝' },
-        { id: 8, store_id: 3, name: 'Ghee Podi Masala Dosa', category: 'Dosas', description: 'Golden crispy crepe roasted in pure ghee with milagai podi', price: 139, original_price: 159, unit: '1 Dosa', is_veg: 1, is_bestseller: 1, in_stock: 1, stock_qty: 90, image_emoji: '🥞' },
-        { id: 9, store_id: 3, name: 'Button Idli & Medu Vada Combo', category: 'Breakfast', description: '4 steamed idlis + 2 crispy vadas with hot sambar', price: 119, original_price: null, unit: '1 Plate', is_veg: 1, is_bestseller: 1, in_stock: 1, stock_qty: 120, image_emoji: '🍥' },
-        { id: 10, store_id: 3, name: 'Madras Filter Kaapi', category: 'Beverages', description: 'Authentic brass-davara decoction coffee with frothy milk', price: 59, original_price: null, unit: '150ml', is_veg: 1, is_bestseller: 1, in_stock: 1, stock_qty: 150, image_emoji: '☕' },
-        { id: 11, store_id: 4, name: 'Schezwan Hakka Noodles', category: 'Noodles', description: 'Wok-seared noodles with peppers & spicy schezwan', price: 219, original_price: null, unit: '450g', is_veg: 1, is_bestseller: 1, in_stock: 1, stock_qty: 50, image_emoji: '🍜' },
-        { id: 12, store_id: 4, name: 'Steamed Chicken Dimsums (6 Pcs)', category: 'Momos', description: 'Juicy minced chicken dumplings with roasted chili oil', price: 189, original_price: 210, unit: '6 Pcs', is_veg: 0, is_bestseller: 1, in_stock: 1, stock_qty: 40, image_emoji: '🥟' },
-        { id: 13, store_id: 5, name: 'Farm Fresh A2 Cow Milk', category: 'Dairy & Bread', description: 'Pasteurized farm-fresh A2 full cream milk pouch', price: 68, original_price: 72, unit: '1 Litre', is_veg: 1, is_bestseller: 1, in_stock: 1, stock_qty: 200, image_emoji: '🥛' },
-        { id: 14, store_id: 5, name: 'Organic Red Tomatoes', category: 'Fresh Vegetables', description: 'Handpicked juicy vine-ripened red tomatoes', price: 42, original_price: 55, unit: '500g', is_veg: 1, is_bestseller: 1, in_stock: 1, stock_qty: 180, image_emoji: '🍅' },
-        { id: 15, store_id: 5, name: 'Hass Avocados (Imported)', category: 'Fresh Fruits', description: 'Creamy ready-to-eat ripe Hass avocados', price: 189, original_price: 240, unit: '2 Pcs', is_veg: 1, is_bestseller: 1, in_stock: 1, stock_qty: 65, image_emoji: '🥑' },
-        { id: 16, store_id: 5, name: 'India Gate Basmati Rice', category: 'Staples & Grains', description: 'Aged extra-long grain aromatic basmati rice', price: 195, original_price: 220, unit: '1 Kg', is_veg: 1, is_bestseller: 1, in_stock: 1, stock_qty: 110, image_emoji: '🌾' },
-        { id: 17, store_id: 6, name: 'Alphonso Mango Pack', category: 'Fresh Fruits', description: 'Naturally ripened Ratnagiri Alphonso mangoes', price: 349, original_price: 420, unit: '1 Kg (4 Pcs)', is_veg: 1, is_bestseller: 1, in_stock: 1, stock_qty: 45, image_emoji: '🥭' },
-        { id: 18, store_id: 6, name: 'Cold-Pressed Valencia Orange Juice', category: 'Beverages', description: '100% pure fruit juice with no added sugar', price: 120, original_price: 140, unit: '300ml', is_veg: 1, is_bestseller: 1, in_stock: 1, stock_qty: 55, image_emoji: '🍊' },
+        { id: 1, store_id: 1, name: 'Kavaratti Tuna Dum Biryani', category: 'Biryani', description: 'Fragrant spiced basmati rice layered with Lakshadweep yellowfin tuna', price: 289, original_price: 329, unit: '500g Bowl', is_veg: 0, is_bestseller: 1, in_stock: 1, stock_qty: 45, image_emoji: '🍛' },
+        { id: 2, store_id: 1, name: 'Mus Kavaab & Malabar Parotta', category: 'Island Specials', description: 'Traditional smoked tuna kavaab served with 2 flaky parottas', price: 249, original_price: 279, unit: '1 Combo', is_veg: 0, is_bestseller: 1, in_stock: 1, stock_qty: 60, image_emoji: '🐟' },
+        { id: 3, store_id: 1, name: 'Paneer Coconut Korma', category: 'Main Course', description: 'Soft cottage cheese simmered in roasted coconut & curry leaf gravy', price: 239, original_price: null, unit: '350g', is_veg: 1, is_bestseller: 1, in_stock: 1, stock_qty: 40, image_emoji: '🥥' },
+        { id: 4, store_id: 1, name: 'Malabar Chicken Dum Biryani', category: 'Biryani', description: 'Slow-cooked aromatic kaima rice with tender spiced chicken', price: 269, original_price: 299, unit: '500g Bowl', is_veg: 0, is_bestseller: 1, in_stock: 1, stock_qty: 50, image_emoji: '🍗' },
+        { id: 5, store_id: 2, name: 'Char-Grilled Reef Snapper', category: 'Seafood Grill', description: 'Whole marinated reef snapper grilled with garlic butter & lime', price: 389, original_price: 439, unit: '1 Full Fish', is_veg: 0, is_bestseller: 1, in_stock: 1, stock_qty: 30, image_emoji: '🐟' },
+        { id: 6, store_id: 2, name: 'Coastal Margherita Woodfire Pizza', category: 'Pizzas', description: 'San Marzano tomato sauce, mozzarella & fresh garden basil', price: 329, original_price: 369, unit: '10-inch', is_veg: 1, is_bestseller: 1, in_stock: 1, stock_qty: 35, image_emoji: '🍕' },
+        { id: 7, store_id: 2, name: 'Lagoon Masala Crab Roast', category: 'Seafood Grill', description: 'Fresh island crab tossed in roasted black pepper & shallots', price: 449, original_price: 499, unit: '400g', is_veg: 0, is_bestseller: 1, in_stock: 1, stock_qty: 20, image_emoji: '🦀' },
+        { id: 8, store_id: 3, name: 'Minicoy Mas Riha & Appam', category: 'Island Specials', description: 'Authentic tuna coconut curry with 3 soft lacy appams', price: 199, original_price: 229, unit: '1 Combo', is_veg: 0, is_bestseller: 1, in_stock: 1, stock_qty: 70, image_emoji: '🥘' },
+        { id: 9, store_id: 3, name: 'Ghee Podi Masala Dosa', category: 'Dosas', description: 'Crispy golden dosa with spiced podi & coconut chutney', price: 129, original_price: 149, unit: '1 Dosa', is_veg: 1, is_bestseller: 1, in_stock: 1, stock_qty: 90, image_emoji: '🥞' },
+        { id: 10, store_id: 3, name: 'Sulaimani Spiced Island Tea', category: 'Beverages', description: 'Aromatic black tea brewed with cardamom & fresh lime', price: 45, original_price: null, unit: '150ml', is_veg: 1, is_bestseller: 1, in_stock: 1, stock_qty: 150, image_emoji: '☕' },
+        { id: 11, store_id: 4, name: 'Veg Fried Rice & Manchurian', category: 'Meals', description: 'Wok-tossed veggie rice with crispy veg balls', price: 199, original_price: null, unit: '450g', is_veg: 1, is_bestseller: 1, in_stock: 1, stock_qty: 50, image_emoji: '🍚' },
+        { id: 12, store_id: 4, name: 'Fresh Tender Coconut Shake', category: 'Beverages', description: 'Chilled tender coconut blended with natural malai', price: 89, original_price: 110, unit: '300ml', is_veg: 1, is_bestseller: 1, in_stock: 1, stock_qty: 60, image_emoji: '🥥' },
+        { id: 13, store_id: 5, name: 'Fresh Tender Coconuts (Pack of 3)', category: 'Fresh Fruits', description: 'Chilled sweet Lakshadweep tender coconuts ready to sip', price: 110, original_price: 135, unit: '3 Pcs', is_veg: 1, is_bestseller: 1, in_stock: 1, stock_qty: 200, image_emoji: '🥥' },
+        { id: 14, store_id: 5, name: 'Farm Fresh A2 Cow Milk', category: 'Dairy & Bread', description: 'Pasteurized full cream milk pouch', price: 68, original_price: 72, unit: '1 Litre', is_veg: 1, is_bestseller: 1, in_stock: 1, stock_qty: 180, image_emoji: '🥛' },
+        { id: 15, store_id: 5, name: 'Mineral Drinking Water (20L Can)', category: 'Beverages', description: 'Sealed purified drinking water dispenser can', price: 80, original_price: 95, unit: '20 Litre', is_veg: 1, is_bestseller: 1, in_stock: 1, stock_qty: 140, image_emoji: '💧' },
+        { id: 16, store_id: 5, name: 'Cold-Pressed Virgin Coconut Oil', category: 'Cooking Oils', description: 'Pure Lakshadweep cold-pressed virgin coconut oil', price: 285, original_price: 320, unit: '500ml', is_veg: 1, is_bestseller: 1, in_stock: 1, stock_qty: 75, image_emoji: '🫒' },
+        { id: 17, store_id: 6, name: 'Fresh Green Spinach & Coriander', category: 'Fresh Vegetables', description: 'Crisp island-packed leafy greens', price: 55, original_price: 70, unit: '250g', is_veg: 1, is_bestseller: 1, in_stock: 1, stock_qty: 70, image_emoji: '🥬' },
+        { id: 18, store_id: 6, name: 'Crispy Banana Chips (Coconut Oil)', category: 'Snacks & Munchies', description: 'Golden thin-sliced banana chips fried in pure coconut oil', price: 95, original_price: 110, unit: '200g', is_veg: 1, is_bestseller: 1, in_stock: 1, stock_qty: 85, image_emoji: '🍌' },
       ],
       promos: [
-        { id: 1, code: 'SWIGGYIT', title: '50% OFF up to ₹120 on Food', discount_type: 'percent', discount_value: 50, min_order: 199, max_discount: 120, applicable_type: 'food', is_active: 1 },
-        { id: 2, code: 'ZOMATO100', title: 'Flat ₹100 OFF above ₹399', discount_type: 'flat', discount_value: 100, min_order: 399, max_discount: 100, applicable_type: 'all', is_active: 1 },
-        { id: 3, code: 'INSTA50', title: 'Flat ₹50 OFF on Groceries', discount_type: 'flat', discount_value: 50, min_order: 249, max_discount: 50, applicable_type: 'grocery', is_active: 1 },
-        { id: 4, code: 'WELCOME40', title: '40% OFF up to ₹100 (All Orders)', discount_type: 'percent', discount_value: 40, min_order: 149, max_discount: 100, applicable_type: 'all', is_active: 1 },
+        { id: 1, code: 'KADAL50', title: '50% OFF up to ₹120 on Island Food', discount_type: 'percent', discount_value: 50, min_order: 199, max_discount: 120, applicable_type: 'food', is_active: 1 },
+        { id: 2, code: 'ISLAND100', title: 'Flat ₹100 OFF above ₹399', discount_type: 'flat', discount_value: 100, min_order: 399, max_discount: 100, applicable_type: 'all', is_active: 1 },
+        { id: 3, code: 'LAGOON50', title: 'Flat ₹50 OFF on Island Groceries', discount_type: 'flat', discount_value: 50, min_order: 249, max_discount: 50, applicable_type: 'grocery', is_active: 1 },
+        { id: 4, code: 'WELCOME40', title: '40% OFF up to ₹100 (All Islands)', discount_type: 'percent', discount_value: 40, min_order: 149, max_discount: 100, applicable_type: 'all', is_active: 1 },
       ],
       settings: {
         platform_name: 'KadalCart',
-        base_delivery_fee: '35',
+        default_island: 'Kavaratti',
+        base_delivery_fee: '30',
         free_delivery_threshold: '499',
-        platform_fee: '6',
+        platform_fee: '5',
         gst_percent: '5',
         surge_multiplier: '1.0',
         rider_base_payout: '40',
@@ -107,28 +121,27 @@ window.ZestAPI = (() => {
       orders: [
         {
           id: 1, order_code: 'KC-1001', customer_id: 2, store_id: 1, rider_id: 1, order_type: 'food', status: 'delivered',
-          delivery_address: 'Flat 402, Skyview Residency, Indiranagar', payment_method: 'UPI', payment_status: 'paid',
-          subtotal: 618, discount: 120, promo_code: 'SWIGGYIT', delivery_fee: 0, platform_fee: 6, tax_amount: 30.9, tip_amount: 20,
-          total_amount: 554.9, commission_amount: 123.6, store_payout: 494.4, rider_payout: 60, delivery_otp: '4829',
-          customer_note: 'Please send extra raita', cancel_reason: '', rating_store: 5, rating_rider: 5, created_at: ts, updated_at: ts,
+          delivery_address: 'Lagoon View Road, Near Secretariat, Kavaratti', island: 'Kavaratti', payment_method: 'UPI', payment_status: 'paid',
+          subtotal: 538, discount: 120, promo_code: 'KADAL50', delivery_fee: 0, platform_fee: 5, tax_amount: 26.9, tip_amount: 20,
+          total_amount: 469.9, commission_amount: 86.08, store_payout: 451.92, rider_payout: 60, delivery_otp: '4829',
+          customer_note: 'Near Secretariat gate', cancel_reason: '', rating_store: 5, rating_rider: 5, created_at: ts, updated_at: ts,
           items: [
-            { id: 1, menu_item_id: 1, item_name: 'Hyderabadi Chicken Dum Biryani', unit_price: 329, quantity: 1, is_veg: 0 },
-            { id: 2, menu_item_id: 3, item_name: 'Paneer Tikka Butter Masala', unit_price: 289, quantity: 1, is_veg: 1 },
+            { id: 1, menu_item_id: 1, item_name: 'Kavaratti Tuna Dum Biryani', unit_price: 289, quantity: 1, is_veg: 0 },
+            { id: 2, menu_item_id: 2, item_name: 'Mus Kavaab & Malabar Parotta', unit_price: 249, quantity: 1, is_veg: 0 },
           ],
           events: [{ status: 'delivered', actor_role: 'rider', note: 'Delivered with OTP 4829', created_at: ts }],
         },
         {
-          id: 2, order_code: 'KC-1002', customer_id: 3, store_id: 5, rider_id: null, order_type: 'grocery', status: 'placed',
-          delivery_address: '12B, Palm Grove Apartments, Koramangala', payment_method: 'UPI', payment_status: 'paid',
-          subtotal: 299, discount: 50, promo_code: 'INSTA50', delivery_fee: 35, platform_fee: 6, tax_amount: 14.95, tip_amount: 10,
-          total_amount: 314.95, commission_amount: 35.88, store_payout: 263.12, rider_payout: 50, delivery_otp: '7391',
-          customer_note: 'Leave at security gate if no answer', cancel_reason: '', rating_store: null, rating_rider: null, created_at: ts, updated_at: ts,
+          id: 2, order_code: 'KC-1002', customer_id: 3, store_id: 6, rider_id: null, order_type: 'grocery', status: 'placed',
+          delivery_address: 'Eastern Jetty Colony, Agatti Island', island: 'Agatti', payment_method: 'UPI', payment_status: 'paid',
+          subtotal: 375, discount: 50, promo_code: 'LAGOON50', delivery_fee: 30, platform_fee: 5, tax_amount: 18.75, tip_amount: 10,
+          total_amount: 388.75, commission_amount: 45, store_payout: 330, rider_payout: 50, delivery_otp: '7391',
+          customer_note: 'Call on arrival near Jetty', cancel_reason: '', rating_store: null, rating_rider: null, created_at: ts, updated_at: ts,
           items: [
-            { id: 3, menu_item_id: 13, item_name: 'Farm Fresh A2 Cow Milk', unit_price: 68, quantity: 1, is_veg: 1 },
-            { id: 4, menu_item_id: 14, item_name: 'Organic Red Tomatoes', unit_price: 42, quantity: 1, is_veg: 1 },
-            { id: 5, menu_item_id: 15, item_name: 'Hass Avocados (Imported)', unit_price: 189, quantity: 1, is_veg: 1 },
+            { id: 3, menu_item_id: 17, item_name: 'Fresh Green Spinach & Coriander', unit_price: 55, quantity: 1, is_veg: 1 },
+            { id: 4, menu_item_id: 18, item_name: 'Crispy Banana Chips (Coconut Oil)', unit_price: 95, quantity: 1, is_veg: 1 },
           ],
-          events: [{ status: 'placed', actor_role: 'customer', note: 'KadalMart order placed via UPI', created_at: ts }],
+          events: [{ status: 'placed', actor_role: 'customer', note: 'Island grocery order placed via UPI', created_at: ts }],
         },
       ],
     };
@@ -177,9 +190,9 @@ window.ZestAPI = (() => {
     subtotal = Math.round(subtotal * 100) / 100;
 
     const cfg = db.settings;
-    const baseDelivery = Number(cfg.base_delivery_fee || 35);
+    const baseDelivery = Number(cfg.base_delivery_fee || 30);
     const freeThresh = Number(cfg.free_delivery_threshold || 499);
-    const platformFee = Number(cfg.platform_fee || 6);
+    const platformFee = Number(cfg.platform_fee || 5);
     const gstPct = Number(cfg.gst_percent || 5);
     const surge = Number(cfg.surge_multiplier || 1);
     const riderBase = Number(cfg.rider_base_payout || 40);
@@ -230,6 +243,7 @@ window.ZestAPI = (() => {
     const uid = tok.startsWith('local_') ? Number(tok.slice(6)) : null;
     const currentUser = uid ? db.users.find((u) => u.id === uid && u.is_active) : null;
 
+    if (path === '/api/islands') return { islands: LAKSHADWEEP_ISLANDS };
     if (path === '/api/demo-accounts') return { accounts: db.users.filter((u) => u.is_active) };
     if (path === '/api/settings') {
       if (method === 'PATCH') {
@@ -258,10 +272,12 @@ window.ZestAPI = (() => {
       if (qs.get('include_all') !== '1') list = list.filter((s) => s.is_approved);
       const t = qs.get('type');
       if (t) list = list.filter((s) => s.store_type === t);
+      const isl = (qs.get('island') || '').trim();
+      if (isl && isl.toLowerCase() !== 'all') list = list.filter((s) => (s.island || '').toLowerCase() === isl.toLowerCase());
       if (qs.get('veg') === '1') list = list.filter((s) => s.is_pure_veg);
       if (qs.get('owner_id')) list = list.filter((s) => s.owner_id === Number(qs.get('owner_id')));
       const q = (qs.get('search') || '').toLowerCase();
-      if (q) list = list.filter((s) => (s.name + s.cuisine_or_category + s.area).toLowerCase().includes(q));
+      if (q) list = list.filter((s) => (s.name + s.cuisine_or_category + s.area + (s.island || '')).toLowerCase().includes(q));
       list = list.map((s) => ({ ...s, item_count: db.items.filter((i) => i.store_id === s.id && i.in_stock).length }));
       return { stores: list };
     }
@@ -269,12 +285,13 @@ window.ZestAPI = (() => {
       const nextId = Math.max(0, ...db.stores.map((s) => s.id)) + 1;
       const store = {
         id: nextId, owner_id: Number(body.owner_id || currentUser?.id || 4), name: body.name,
-        store_type: body.store_type || 'food', cuisine_or_category: body.cuisine_or_category || 'Specials',
-        description: body.description || '', address: body.address || 'Main Road', area: body.area || 'Central',
-        rating: 4.5, rating_count: 10, prep_time_mins: Number(body.prep_time_mins || 20), cost_for_two: 400,
-        is_pure_veg: 0, is_open: 1, is_featured: 1, is_approved: 1, commission_rate: Number(body.commission_rate || 0.18),
+        store_type: body.store_type || 'food', cuisine_or_category: body.cuisine_or_category || 'Island Specials',
+        description: body.description || '', address: body.address || 'Main Jetty Road', area: body.area || 'Central',
+        island: body.island || 'Kavaratti',
+        rating: 4.6, rating_count: 10, prep_time_mins: Number(body.prep_time_mins || 20), cost_for_two: 350,
+        is_pure_veg: 0, is_open: 1, is_featured: 1, is_approved: 1, commission_rate: Number(body.commission_rate || 0.16),
         banner_color: body.store_type === 'grocery' ? '#00A8B5' : '#0B3B66',
-        image_emoji: body.store_type === 'grocery' ? '🛒' : '🍽️', offer_tag: 'NEW PARTNER',
+        image_emoji: body.store_type === 'grocery' ? '🛒' : '🍽️', offer_tag: 'NEW ISLAND PARTNER',
       };
       db.stores.push(store);
       saveBrowserDB(db, 'catalog_updated');
@@ -378,6 +395,7 @@ window.ZestAPI = (() => {
       const order = {
         id: nextId, order_code: `KC-${1000 + nextId}`, customer_id: currentUser.id, store_id: Number(body.store_id),
         rider_id: riderId, order_type: q.store.store_type, status: 'placed', delivery_address: body.delivery_address,
+        island: body.island || q.store.island || 'Kavaratti',
         payment_method: body.payment_method || 'UPI', payment_status: body.payment_method === 'COD' ? 'pending' : 'paid',
         subtotal: q.subtotal, discount: q.discount, promo_code: q.promo_code, delivery_fee: q.delivery_fee,
         platform_fee: q.platform_fee, tax_amount: q.tax_amount, tip_amount: q.tip_amount, total_amount: q.total_amount,
@@ -446,8 +464,8 @@ window.ZestAPI = (() => {
       if (method === 'POST') {
         const uidNext = Math.max(0, ...db.users.map((u) => u.id)) + 1;
         const ridNext = Math.max(0, ...db.riders.map((r) => r.id)) + 1;
-        db.users.push({ id: uidNext, name: body.name, email: body.email, phone: body.phone, role: 'rider', avatar: '🛵', address: body.zone || 'Central', wallet_balance: 0, is_active: 1, created_at: nowIso() });
-        const rider = { id: ridNext, user_id: uidNext, vehicle_type: body.vehicle_type || 'Bike', vehicle_number: body.vehicle_number || 'KA-01-KC-2026', zone: body.zone || 'Central', is_online: 1, is_available: 1, is_approved: 1, rating: 4.8, total_deliveries: 0, earnings_today: 0, earnings_total: 0 };
+        db.users.push({ id: uidNext, name: body.name, email: body.email, phone: body.phone, role: 'rider', avatar: '🛵', address: body.zone || 'Kavaratti', island: body.zone || 'Kavaratti', wallet_balance: 0, is_active: 1, created_at: nowIso() });
+        const rider = { id: ridNext, user_id: uidNext, vehicle_type: body.vehicle_type || 'E-Scooter', vehicle_number: body.vehicle_number || 'LD-01-KC-2026', zone: body.zone || 'Kavaratti', is_online: 1, is_available: 1, is_approved: 1, rating: 4.8, total_deliveries: 0, earnings_today: 0, earnings_total: 0 };
         db.riders.push(rider);
         saveBrowserDB(db, 'rider_updated');
         return { rider };
@@ -512,7 +530,6 @@ window.ZestAPI = (() => {
     throw new Error(`Unsupported local route: ${path}`);
   }
 
-  // ---------------- DUAL-MODE REQUEST DISPATCHER ----------------
   async function request(path, opts = {}) {
     if (useLocalEngine) {
       return await browserRequest(path, opts);
@@ -622,10 +639,10 @@ window.ZestAPI = (() => {
   }
 
   function toast(msg, type = 'info') {
-    let box = document.getElementById('zest-toast-box');
+    let box = document.getElementById('kadal-toast-box');
     if (!box) {
       box = document.createElement('div');
-      box.id = 'zest-toast-box';
+      box.id = 'kadal-toast-box';
       box.className = 'toast-box';
       document.body.appendChild(box);
     }
@@ -645,6 +662,7 @@ window.ZestAPI = (() => {
   }
 
   return {
+    LAKSHADWEEP_ISLANDS,
     request,
     ensureDemoSession,
     switchDemoAccount,

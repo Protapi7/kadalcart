@@ -1,5 +1,5 @@
 /**
- * Shared TypeScript models, theme tokens, and REST API client
+ * Shared TypeScript models, Lakshadweep Islands list, theme tokens, and REST API client
  * for KadalCart Android & iOS React Native (Expo) apps.
  */
 
@@ -15,6 +15,20 @@ export type OrderStatus =
   | 'delivered'
   | 'cancelled';
 
+export const LAKSHADWEEP_ISLANDS = [
+  'All',
+  'Kavaratti',
+  'Agatti',
+  'Minicoy',
+  'Amini',
+  'Kadmat',
+  'Andrott',
+  'Kalpeni',
+  'Kiltan',
+  'Chetlat',
+  'Bitra',
+] as const;
+
 export interface User {
   id: number;
   name: string;
@@ -23,6 +37,7 @@ export interface User {
   role: UserRole;
   avatar: string;
   address: string;
+  island?: string;
 }
 
 export interface Store {
@@ -34,6 +49,7 @@ export interface Store {
   description: string;
   address: string;
   area: string;
+  island: string;
   rating: number;
   rating_count: number;
   prep_time_mins: number;
@@ -76,6 +92,7 @@ export interface Order {
   order_type: StoreType;
   status: OrderStatus;
   delivery_address: string;
+  island: string;
   payment_method: string;
   subtotal: number;
   discount: number;
@@ -101,9 +118,10 @@ export interface Order {
 }
 
 export const COLORS = {
-  swiggy: '#FC8019',
-  zomato: '#E23744',
-  instamart: '#0C831F',
+  navy: '#0B3B66',
+  aqua: '#00A8B5',
+  coral: '#FF6B35',
+  green: '#0C831F',
   dark: '#0F172A',
   bg: '#F8FAFC',
   card: '#FFFFFF',
@@ -140,10 +158,11 @@ export function createApiClient(baseUrl: string) {
     login: (email: string, password: string) =>
       req<{ token: string; user: User }>('/api/auth/login', 'POST', { email, password }),
     me: () => req<{ user: User; rider?: any; stores?: Store[] }>('/api/auth/me'),
-    getStores: (type?: StoreType, search?: string) => {
+    getStores: (type?: StoreType, search?: string, island?: string) => {
       const q = new URLSearchParams();
       if (type) q.set('type', type);
       if (search) q.set('search', search);
+      if (island && island !== 'All') q.set('island', island);
       return req<{ stores: Store[] }>(`/api/stores?${q.toString()}`);
     },
     getStoreDetail: (id: number) => req<{ store: Store; items: MenuItem[] }>(`/api/stores/${id}`),
@@ -159,6 +178,7 @@ export function createApiClient(baseUrl: string) {
       store_id: number;
       items: Array<{ menu_item_id: number; quantity: number }>;
       delivery_address: string;
+      island?: string;
       payment_method: string;
       promo_code?: string;
       tip_amount?: number;

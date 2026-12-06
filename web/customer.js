@@ -1,12 +1,13 @@
 const CustomerApp = (() => {
   const ROLE_SCOPE = 'customer';
-  const { request, ensureDemoSession, switchDemoAccount, connectEvents, fmtMoney, fmtStatus, fmtTime, toast, esc } = window.ZestAPI;
+  const { LAKSHADWEEP_ISLANDS, request, ensureDemoSession, switchDemoAccount, connectEvents, fmtMoney, fmtStatus, fmtTime, toast, esc } = window.KadalAPI;
 
   let state = {
     user: null,
     customers: [],
-    mode: 'food', // 'food' | 'grocery'
-    view: 'home', // 'home' | 'store' | 'orders'
+    island: 'All',
+    mode: 'food',
+    view: 'home',
     search: '',
     vegOnly: false,
     stores: [],
@@ -14,7 +15,7 @@ const CustomerApp = (() => {
     activeItems: [],
     promos: [],
     orders: [],
-    cart: { storeId: null, storeName: '', storeType: 'food', items: {} }, // items: { [id]: { item, qty } }
+    cart: { storeId: null, storeName: '', storeType: 'food', items: {} },
     promoCode: '',
     tipAmount: 0,
     quote: null,
@@ -30,6 +31,7 @@ const CustomerApp = (() => {
     state.customers = (demoAccs.accounts || []).filter((a) => a.role === 'customer');
     state.promos = promos.promos || [];
     renderAccountSwitcher();
+    renderIslandSwitcher();
 
     await Promise.all([loadStores(), loadOrders()]);
     render();
@@ -52,6 +54,14 @@ const CustomerApp = (() => {
       .join('');
   }
 
+  function renderIslandSwitcher() {
+    const sel = document.getElementById('island-switcher');
+    const opts = ['All', ...LAKSHADWEEP_ISLANDS];
+    sel.innerHTML = opts
+      .map((isl) => `<option value="${esc(isl)}" ${state.island === isl ? 'selected' : ''}>🏝️ ${isl === 'All' ? 'All Lakshadweep' : `${esc(isl)} Island`}</option>`)
+      .join('');
+  }
+
   async function switchAccount(uid) {
     const me = await switchDemoAccount(ROLE_SCOPE, Number(uid));
     state.user = me.user;
@@ -61,8 +71,15 @@ const CustomerApp = (() => {
     toast(`Switched to ${me.user.name}`, 'success');
   }
 
+  function setIsland(isl) {
+    state.island = isl;
+    state.view = 'home';
+    loadStores();
+  }
+
   async function loadStores() {
     const q = new URLSearchParams({ type: state.mode });
+    if (state.island && state.island !== 'All') q.set('island', state.island);
     if (state.search) q.set('search', state.search);
     if (state.vegOnly) q.set('veg', '1');
     const res = await request(`/api/stores?${q.toString()}`, { roleScope: ROLE_SCOPE });
@@ -167,12 +184,13 @@ const CustomerApp = (() => {
     const q = state.quote;
     if (!q) return;
     const eligiblePromos = state.promos.filter((p) => p.applicable_type === 'all' || p.applicable_type === q.store.store_type);
+    const defaultIsland = q.store.island || (state.island !== 'All' ? state.island : 'Kavaratti');
 
     document.getElementById('modal-root').innerHTML = `
       <div class="modal-backdrop" onclick="if(event.target===this) CustomerApp.closeModal()">
         <div class="modal-panel">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-            <h3 style="margin:0;">🛒 Checkout · ${esc(q.store.name)}</h3>
+            <h3 style="margin:0;">🛒 Checkout · ${esc(q.store.name)} (${esc(q.store.island)})</h3>
             <button class="btn btn-outline btn-sm" onclick="CustomerApp.closeModal()">✕</button>
           </div>
 
@@ -186,9 +204,9 @@ const CustomerApp = (() => {
           </div>
 
           <div style="margin-bottom:12px;">
-            <label style="font-size:12px;font-weight:700;color:var(--muted);">APPLY COUPON (SWIGGY / ZOMATO DEALS)</label>
+            <label style="font-size:12px;font-weight:700;color:var(--muted);">APPLY KADALCART COUPON</label>
             <div style="display:flex;gap:8px;margin-top:5px;">
-              <input id="promo-input" class="input" value="${esc(state.promoCode)}" placeholder="Enter code e.g. SWIGGYIT" />
+              <input id="promo-input" class="input" value="${esc(state.promoCode)}" placeholder="Enter code e.g. KADAL50" />
               <button class="btn btn-dark btn-sm" onclick="CustomerApp.applyPromo(document.getElementById('promo-input').value)">Apply</button>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
@@ -198,18 +216,20 @@ const CustomerApp = (() => {
           </div>
 
           <div style="margin-bottom:12px;">
-            <label style="font-size:12px;font-weight:700;color:var(--muted);">TIP YOUR DELIVERY PARTNER</label>
+            <label style="font-size:12px;font-weight:700;color:var(--muted);">TIP YOUR ISLAND DELIVERY PARTNER</label>
             <div style="display:flex;gap:8px;margin-top:5px;">
               ${[0, 10, 20, 30, 50].map((t) => `<button class="chip ${state.tipAmount === t ? 'active' : ''}" onclick="CustomerApp.setTip(${t})">${t === 0 ? 'No Tip' : `₹${t}`}</button>`).join('')}
             </div>
           </div>
 
           <form onsubmit="CustomerApp.placeOrder(event)" style="display:flex;flex-direction:column;gap:10px;">
-            <div>
-              <label style="font-size:12px;font-weight:700;color:var(--muted);">DELIVERY ADDRESS</label>
-              <input class="input" name="delivery_address" value="${esc(state.user?.address || '')}" required />
-            </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div>
+                <label style="font-size:12px;font-weight:700;color:var(--muted);">LAKSHADWEEP ISLAND</label>
+                <select class="input" name="island">
+                  ${LAKSHADWEEP_ISLANDS.map((isl) => `<option value="${esc(isl)}" ${isl === defaultIsland ? 'selected' : ''}>${esc(isl)}</option>`).join('')}
+                </select>
+              </div>
               <div>
                 <label style="font-size:12px;font-weight:700;color:var(--muted);">PAYMENT METHOD</label>
                 <select class="input" name="payment_method">
@@ -219,10 +239,14 @@ const CustomerApp = (() => {
                   <option value="COD">Cash on Delivery</option>
                 </select>
               </div>
-              <div>
-                <label style="font-size:12px;font-weight:700;color:var(--muted);">DELIVERY NOTE</label>
-                <input class="input" name="customer_note" placeholder="Ring bell / Leave at door" />
-              </div>
+            </div>
+            <div>
+              <label style="font-size:12px;font-weight:700;color:var(--muted);">DELIVERY ADDRESS</label>
+              <input class="input" name="delivery_address" value="${esc(state.user?.address || '')}" required />
+            </div>
+            <div>
+              <label style="font-size:12px;font-weight:700;color:var(--muted);">DELIVERY NOTE</label>
+              <input class="input" name="customer_note" placeholder="Near Jetty / Call on arrival" />
             </div>
 
             <div style="background:#f8fafc;border-radius:12px;padding:12px;font-size:13px;display:flex;flex-direction:column;gap:5px;">
@@ -272,12 +296,12 @@ const CustomerApp = (() => {
       <section class="hero-banner ${isFood ? 'hero-food' : 'hero-grocery'}">
         <div>
           <div style="font-size:12px;font-weight:700;opacity:0.9;letter-spacing:0.06em;">
-            ${isFood ? 'SWIGGY + ZOMATO INSPIRED FOOD DELIVERY' : 'INSTAMART + BLINKIT 12-MIN GROCERY'}
+            ${isFood ? 'KADALCART LAKSHADWEEP FOOD DELIVERY' : 'KADALMART 12-MIN ISLAND GROCERY'}
           </div>
           <h1 style="margin:6px 0 8px;font-size:26px;font-weight:900;">
-            ${isFood ? 'Craving Biryani, Pizza, or Dosa?' : 'Fresh Groceries & Essentials in Minutes'}
+            ${isFood ? 'Fresh Island Tuna, Biryani & Coastal Grills' : 'Groceries, Coconuts & Essentials Across Lakshadweep'}
           </h1>
-          <div style="font-size:13px;opacity:0.95;">Delivering to: <strong>${esc(state.user?.address || 'Bengaluru')}</strong></div>
+          <div style="font-size:13px;opacity:0.95;">Delivering to: <strong>${esc(state.user?.address || 'Kavaratti Island')}</strong></div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           ${relevantPromos.map((p) => `
@@ -289,37 +313,49 @@ const CustomerApp = (() => {
       </section>
 
       <div class="filter-bar">
-        <input class="input" style="max-width:340px;" placeholder="${isFood ? 'Search restaurants, biryani, pizza...' : 'Search milk, fruits, snacks, rice...'}"
+        <input class="input" style="max-width:320px;" placeholder="${isFood ? 'Search island hotels, tuna biryani, dosa...' : 'Search coconut, milk, water, rice...'}"
           value="${esc(state.search)}" oninput="CustomerApp.onSearch(this.value)" />
         <button class="chip ${state.vegOnly ? 'active' : ''}" onclick="CustomerApp.toggleVeg()">🟢 Pure Veg</button>
+        ${['All', 'Kavaratti', 'Agatti', 'Minicoy', 'Kadmat'].map((isl) => `
+          <button class="chip ${state.island === isl ? 'active' : ''}" onclick="CustomerApp.setIsland('${isl}')">🏝️ ${isl}</button>
+        `).join('')}
         <button class="chip" onclick="CustomerApp.setMode('${isFood ? 'grocery' : 'food'}')">Switch to ${isFood ? '🛒 Groceries' : '🍔 Food'}</button>
       </div>
 
-      <div class="store-grid">
-        ${state.stores.map((s) => `
-          <div class="card store-card" onclick="CustomerApp.openStore(${s.id})">
-            <div class="store-cover" style="background:linear-gradient(135deg, ${esc(s.banner_color)}, #0f172a);">
-              <div style="display:flex;justify-content:space-between;align-items:center;">
-                <span style="background:rgba(0,0,0,0.45);padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;">${esc(s.offer_tag || 'FAST DELIVERY')}</span>
-                <span style="background:${s.is_open ? '#16a34a' : '#dc2626'};padding:3px 8px;border-radius:999px;font-size:10px;font-weight:700;">${s.is_open ? 'OPEN' : 'CLOSED'}</span>
+      ${state.stores.length === 0 ? `
+        <div class="card" style="margin:16px;padding:28px;text-align:center;">
+          <div style="font-size:32px;margin-bottom:8px;">🏝️</div>
+          <strong>No ${isFood ? 'restaurants' : 'grocery stores'} listed on ${esc(state.island)} yet.</strong>
+          <div style="font-size:13px;color:var(--muted);margin:6px 0 14px;">Switch to "All Lakshadweep" or add a partner store for ${esc(state.island)} in the Full Control Admin Software!</div>
+          <button class="btn btn-primary btn-sm" onclick="CustomerApp.setIsland('All')">Show All Lakshadweep Islands</button>
+        </div>
+      ` : `
+        <div class="store-grid">
+          ${state.stores.map((s) => `
+            <div class="card store-card" onclick="CustomerApp.openStore(${s.id})">
+              <div class="store-cover" style="background:linear-gradient(135deg, ${esc(s.banner_color)}, #0f172a);">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span style="background:rgba(0,0,0,0.45);padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;">${esc(s.offer_tag || 'ISLAND EXPRESS')}</span>
+                  <span style="background:${s.is_open ? '#16a34a' : '#dc2626'};padding:3px 8px;border-radius:999px;font-size:10px;font-weight:700;">${s.is_open ? 'OPEN' : 'CLOSED'}</span>
+                </div>
+                <div style="font-weight:800;font-size:18px;max-width:78%;">${esc(s.name)}</div>
+                <div class="store-emoji">${esc(s.image_emoji)}</div>
               </div>
-              <div style="font-weight:800;font-size:18px;max-width:78%;">${esc(s.name)}</div>
-              <div class="store-emoji">${esc(s.image_emoji)}</div>
+              <div style="padding:14px;">
+                <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:4px;">
+                  <span>⭐ ${s.rating} (${s.rating_count}+)</span>
+                  <span>⏱️ ${s.prep_time_mins} mins</span>
+                </div>
+                <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">${esc(s.cuisine_or_category)}</div>
+                <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);">
+                  <span>🏝️ ${esc(s.island)} · ${esc(s.area)}</span>
+                  <span>${s.store_type === 'food' ? `₹${s.cost_for_two} for two` : `${s.item_count} essentials`}</span>
+                </div>
+              </div>
             </div>
-            <div style="padding:14px;">
-              <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:4px;">
-                <span>⭐ ${s.rating} (${s.rating_count}+)</span>
-                <span>⏱️ ${s.prep_time_mins} mins</span>
-              </div>
-              <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">${esc(s.cuisine_or_category)}</div>
-              <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);">
-                <span>📍 ${esc(s.area)}</span>
-                <span>${s.store_type === 'food' ? `₹${s.cost_for_two} for two` : `${s.item_count} essentials`}</span>
-              </div>
-            </div>
-          </div>
-        `).join('')}
-      </div>
+          `).join('')}
+        </div>
+      `}
     `;
   }
 
@@ -329,7 +365,7 @@ const CustomerApp = (() => {
     const categories = [...new Set(state.activeItems.map((i) => i.category))];
     return `
       <div style="padding:16px;">
-        <button class="btn btn-outline btn-sm" onclick="CustomerApp.openView('home')" style="margin-bottom:12px;">← Back to Stores</button>
+        <button class="btn btn-outline btn-sm" onclick="CustomerApp.openView('home')" style="margin-bottom:12px;">← Back to Island Stores</button>
         <div class="card" style="padding:20px;margin-bottom:16px;background:linear-gradient(120deg, ${esc(s.banner_color)}18, #ffffff);">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
             <div>
@@ -338,7 +374,7 @@ const CustomerApp = (() => {
                 <h2 style="margin:0;">${esc(s.name)}</h2>
                 <span class="badge ${s.is_open ? 'badge-delivered' : 'badge-cancelled'}">${s.is_open ? 'Open Now' : 'Closed'}</span>
               </div>
-              <div style="font-size:13px;color:var(--muted);margin-top:4px;">${esc(s.cuisine_or_category)} · ${esc(s.address)}</div>
+              <div style="font-size:13px;color:var(--muted);margin-top:4px;">🏝️ ${esc(s.island)} · ${esc(s.cuisine_or_category)} · ${esc(s.address)}</div>
             </div>
             <div style="text-align:right;">
               <div style="font-size:18px;font-weight:800;color:#15803d;">⭐ ${s.rating}</div>
@@ -371,7 +407,7 @@ const CustomerApp = (() => {
                   <div>
                     ${!item.in_stock || !s.is_open ? `<button class="btn btn-outline btn-sm" disabled>${!s.is_open ? 'Closed' : 'Out of Stock'}</button>` : (
                       qty === 0
-                        ? `<button class="btn btn-outline btn-sm" style="border-color:var(--instamart);color:var(--instamart);font-weight:800;padding:8px 18px;" onclick="CustomerApp.addToCart(${item.id})">+ ADD</button>`
+                        ? `<button class="btn btn-outline btn-sm" style="border-color:var(--kadal-green);color:var(--kadal-green);font-weight:800;padding:8px 18px;" onclick="CustomerApp.addToCart(${item.id})">+ ADD</button>`
                         : `<div class="qty-ctrl"><button onclick="CustomerApp.decFromCart(${item.id})">−</button><span>${qty}</span><button onclick="CustomerApp.addToCart(${item.id})">+</button></div>`
                     )}
                   </div>
@@ -388,8 +424,8 @@ const CustomerApp = (() => {
     const steps = ['placed', 'confirmed', 'preparing', 'ready_for_pickup', 'picked_up', 'delivered'];
     return `
       <div style="padding:16px;">
-        <h2 style="margin:0 0 14px;">📦 My Orders & Live Tracking</h2>
-        ${state.orders.length === 0 ? '<div class="card" style="padding:24px;">No orders yet. Explore food or groceries!</div>' : state.orders.map((o) => {
+        <h2 style="margin:0 0 14px;">📦 My KadalCart Orders & Live Tracking</h2>
+        ${state.orders.length === 0 ? '<div class="card" style="padding:24px;">No orders yet. Explore island food or groceries!</div>' : state.orders.map((o) => {
           const curIdx = steps.indexOf(o.status === 'rider_assigned' ? 'ready_for_pickup' : o.status);
           const isCancelled = o.status === 'cancelled';
           return `
@@ -397,7 +433,7 @@ const CustomerApp = (() => {
               <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
                 <div>
                   <strong style="font-size:16px;">${esc(o.store?.image_emoji)} ${esc(o.store?.name)}</strong>
-                  <div style="font-size:12px;color:var(--muted);">${esc(o.order_code)} · ${fmtTime(o.created_at)} · ${esc(o.payment_method)}</div>
+                  <div style="font-size:12px;color:var(--muted);">${esc(o.order_code)} · 🏝️ ${esc(o.island || o.store?.island)} · ${fmtTime(o.created_at)} · ${esc(o.payment_method)}</div>
                 </div>
                 <div style="display:flex;align-items:center;gap:8px;">
                   <span class="badge badge-${esc(o.status)}">${esc(fmtStatus(o.status))}</span>
@@ -420,7 +456,7 @@ const CustomerApp = (() => {
                 <div>
                   <div><strong>Items:</strong> ${o.items.map((i) => `${i.quantity}× ${esc(i.item_name)}`).join(', ')}</div>
                   <div style="color:var(--muted);font-size:12px;margin-top:3px;">📍 ${esc(o.delivery_address)}</div>
-                  ${o.rider ? `<div style="margin-top:4px;color:#0f172a;">🛵 Rider: <strong>${esc(o.rider.name)}</strong> (${esc(o.rider.vehicle_number)}) · ${esc(o.rider.phone)}</div>` : '<div style="margin-top:4px;color:var(--muted);">Waiting for delivery rider assignment...</div>'}
+                  ${o.rider ? `<div style="margin-top:4px;color:#0f172a;">🛵 Rider: <strong>${esc(o.rider.name)}</strong> (${esc(o.rider.vehicle_number)}) · ${esc(o.rider.phone)}</div>` : '<div style="margin-top:4px;color:var(--muted);">Waiting for island delivery rider assignment...</div>'}
                 </div>
                 <div style="text-align:right;">
                   ${o.status !== 'delivered' && !isCancelled ? `
@@ -445,6 +481,7 @@ const CustomerApp = (() => {
   return {
     init,
     setMode,
+    setIsland,
     switchAccount,
     openView(v) { state.view = v; render(); },
     onSearch(v) { state.search = v; loadStores(); },
@@ -468,6 +505,7 @@ const CustomerApp = (() => {
             items: list.map((e) => ({ menu_item_id: e.item.id, quantity: e.qty })),
             promo_code: state.promoCode,
             tip_amount: state.tipAmount,
+            island: fd.get('island'),
             delivery_address: fd.get('delivery_address'),
             payment_method: fd.get('payment_method'),
             customer_note: fd.get('customer_note'),
