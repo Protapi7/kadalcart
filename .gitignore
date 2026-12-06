@@ -1,0 +1,18 @@
+# Python & SQLite runtime artifacts
+__pycache__/
+*.pyc
+*.db
+.venv/
+
+# Node / Expo mobile dependencies & builds
+node_modules/
+.expo/
+dist/
+android/
+ios/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+.DS_Store

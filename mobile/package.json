@@ -1,0 +1,8 @@
+{
+  "name": "kadalcart-mobile-monorepo",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
+}

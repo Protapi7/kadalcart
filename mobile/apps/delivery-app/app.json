@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "KadalCart Delivery Partner",
+    "slug": "kadalcart-delivery",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "image": "./assets/logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0B3B66"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.kadalcart.delivery"
+    },
+    "android": {
+      "package": "com.kadalcart.delivery",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FFFFFF"
+      }
+    }
+  }
+}

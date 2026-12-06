@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KadalCart — Full Control Super Admin Software</title>
+  <link rel="icon" type="image/png" href="./logo.png" />
+  <link rel="stylesheet" href="./styles.css" />
+  <style>
+    body { background: #0b1120; color: #e2e8f0; }
+    .admin-layout { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+    .sidebar { background: #0f172a; border-right: 1px solid #1e293b; padding: 20px 14px; display: flex; flex-direction: column; gap: 6px; position: sticky; top: 0; height: 100vh; }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 6px 10px 18px; border-bottom: 1px solid #1e293b; margin-bottom: 8px; }
+    .brand-logo { width: 38px; height: 38px; border-radius: 12px; background: linear-gradient(135deg, #fc8019, #e23744); display: grid; place-items: center; font-size: 20px; }
+    .nav-btn { width: 100%; text-align: left; background: transparent; color: #94a3b8; border: 0; padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 10px; }
+    .nav-btn:hover { background: #1e293b; color: #fff; }
+    .nav-btn.active { background: linear-gradient(90deg, rgba(252,128,25,0.22), rgba(226,55,68,0.12)); color: #fff; border-left: 3px solid #fc8019; }
+    .main { padding: 24px 28px; overflow-y: auto; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 22px; flex-wrap: wrap; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 14px; margin-bottom: 22px; }
+    .kpi-card { background: #111827; border: 1px solid #1f2937; border-radius: 16px; padding: 16px; }
+    .kpi-label { font-size: 12px; color: #94a3b8; font-weight: 600; }
+    .kpi-value { font-size: 24px; font-weight: 800; margin-top: 6px; color: #fff; }
+    .kpi-sub { font-size: 11px; color: #38bdf8; margin-top: 4px; }
+    .panel { background: #111827; border: 1px solid #1f2937; border-radius: 16px; padding: 18px; margin-bottom: 18px; }
+    .panel-title { font-size: 15px; font-weight: 700; margin: 0 0 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; color: #94a3b8; font-weight: 600; padding: 10px 8px; border-bottom: 1px solid #1f2937; font-size: 12px; }
+    td { padding: 11px 8px; border-bottom: 1px solid #1e293b; vertical-align: middle; }
+    .input, select.input { background: #0f172a; border-color: #334155; color: #f8fafc; }
+    .pill-live { display: inline-flex; align-items: center; gap: 6px; background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.35); padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .dot-pulse { width: 8px; height: 8px; border-radius: 50%; background: #10b981; animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    .modal-panel { background: #111827; color: #f8fafc; border: 1px solid #334155; }
+    @media (max-width: 900px) {
+      .admin-layout { grid-template-columns: 1fr; }
+      .sidebar { height: auto; position: static; flex-direction: row; flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+  <div class="admin-layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="./logo.png" alt="KadalCart" style="height:38px;background:#fff;padding:3px 6px;border-radius:10px;object-fit:contain;" />
+        <div>
+          <div style="font-weight:800;font-size:15px;">KadalCart HQ</div>
+          <div style="font-size:11px;color:#94a3b8;">Full Control Software</div>
+        </div>
+      </div>
+      <button class="nav-btn active" data-tab="overview">📊 Command Overview</button>
+      <button class="nav-btn" data-tab="orders">📦 Live Orders & Dispatch</button>
+      <button class="nav-btn" data-tab="stores">🏪 Hotels & Grocery Stores</button>
+      <button class="nav-btn" data-tab="riders">🛵 Delivery Fleet</button>
+      <button class="nav-btn" data-tab="promos">🏷️ Promos & Offers</button>
+      <button class="nav-btn" data-tab="users">👥 Customers & Accounts</button>
+      <button class="nav-btn" data-tab="settings">⚙️ Platform Controls</button>
+
+      <div style="margin-top:auto;padding-top:14px;border-top:1px solid #1e293b;display:flex;flex-direction:column;gap:6px;">
+        <div style="font-size:11px;color:#64748b;padding:0 6px;">OPEN OTHER APPS</div>
+        <a href="./customer.html" target="_blank" class="btn btn-outline btn-sm" style="background:#1e293b;color:#fff;border-color:#334155;text-decoration:none;">📱 Customer App</a>
+        <a href="./partner.html" target="_blank" class="btn btn-outline btn-sm" style="background:#1e293b;color:#fff;border-color:#334155;text-decoration:none;">🍽️ Hotel Owner App</a>
+        <a href="./rider.html" target="_blank" class="btn btn-outline btn-sm" style="background:#1e293b;color:#fff;border-color:#334155;text-decoration:none;">🛵 Delivery Boy App</a>
+        <a href="./index.html" class="btn btn-primary btn-sm" style="text-decoration:none;">🧩 4-Screen Suite</a>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div>
+          <h1 id="page-title" style="margin:0;font-size:22px;font-weight:800;">Command Overview</h1>
+          <div id="admin-user-label" style="font-size:12px;color:#94a3b8;margin-top:2px;">Connecting...</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span class="pill-live"><span class="dot-pulse"></span> Real-Time Sync Active</span>
+          <button class="btn btn-outline btn-sm" style="background:#1e293b;color:#fff;border-color:#334155;" onclick="AdminApp.refreshAll()">🔄 Refresh</button>
+        </div>
+      </div>
+
+      <div id="tab-content"></div>
+    </main>
+  </div>
+
+  <div id="modal-root"></div>
+  <script src="./shared.js"></script>
+  <script src="./admin.js"></script>
+</body>
+</html>
