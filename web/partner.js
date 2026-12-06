@@ -1,6 +1,6 @@
 const PartnerApp = (() => {
   const ROLE_SCOPE = 'partner';
-  const { request, ensureDemoSession, switchDemoAccount, connectEvents, fmtMoney, fmtStatus, fmtTime, toast, esc } = window.KadalAPI;
+  const { request, ensureDemoSession, switchDemoAccount, openAuthModal, connectEvents, fmtMoney, fmtStatus, fmtTime, toast, esc } = window.KadalAPI;
 
   let state = {
     user: null,
@@ -206,6 +206,20 @@ const PartnerApp = (() => {
   return {
     init,
     switchPartner,
+    openAuth() {
+      openAuthModal({
+        roleScope: ROLE_SCOPE,
+        defaultRole: 'partner',
+        onSuccess: async (me) => {
+          state.user = me.user;
+          state.selectedStoreId = null;
+          const demo = await request('/api/demo-accounts');
+          state.partners = (demo.accounts || []).filter((a) => a.role === 'partner');
+          renderAccountSelector();
+          await refreshAll();
+        },
+      });
+    },
     setTab,
     async selectStore(id) { state.selectedStoreId = id; await refreshAll(); },
     async toggleStoreOpen() {

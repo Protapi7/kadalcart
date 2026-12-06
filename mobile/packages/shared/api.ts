@@ -157,6 +157,19 @@ export function createApiClient(baseUrl: string) {
       req<{ token: string; user: User }>('/api/auth/demo-login', 'POST', { role }),
     login: (email: string, password: string) =>
       req<{ token: string; user: User }>('/api/auth/login', 'POST', { email, password }),
+    register: (payload: {
+      name: string;
+      email: string;
+      phone: string;
+      password: string;
+      role: UserRole;
+      island?: string;
+      address?: string;
+      store_name?: string;
+      store_type?: StoreType;
+      vehicle_type?: string;
+      vehicle_number?: string;
+    }) => req<{ token: string; user: User }>('/api/auth/register', 'POST', payload),
     me: () => req<{ user: User; rider?: any; stores?: Store[] }>('/api/auth/me'),
     getStores: (type?: StoreType, search?: string, island?: string) => {
       const q = new URLSearchParams();

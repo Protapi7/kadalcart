@@ -1,6 +1,6 @@
 const AdminApp = (() => {
   const ROLE_SCOPE = 'admin';
-  const { LAKSHADWEEP_ISLANDS, request, ensureDemoSession, connectEvents, fmtMoney, fmtStatus, fmtTime, toast, esc } = window.KadalAPI;
+  const { LAKSHADWEEP_ISLANDS, request, ensureDemoSession, openAuthModal, connectEvents, githubSync, fmtMoney, fmtStatus, fmtTime, toast, esc } = window.KadalAPI;
 
   let state = {
     tab: 'overview',
@@ -22,6 +22,7 @@ const AdminApp = (() => {
     promos: 'Promo Codes & Offers Engine',
     users: 'Customers & Accounts CRM',
     settings: 'Full Platform Pricing & System Controls',
+    github: 'GitHub Cloud Storage & Live Sync',
   };
 
   async function init() {
@@ -79,6 +80,7 @@ const AdminApp = (() => {
     else if (state.tab === 'promos') root.innerHTML = renderPromos();
     else if (state.tab === 'users') root.innerHTML = renderUsers();
     else if (state.tab === 'settings') root.innerHTML = renderSettings();
+    else if (state.tab === 'github') root.innerHTML = renderGithubSync();
   }
 
   function renderOverview() {
@@ -382,7 +384,7 @@ const AdminApp = (() => {
           </div>
           <div>
             <label style="font-size:12px;color:#94a3b8;">Base Delivery Fee (₹)</label>
-            <input class="input" type="number" name="base_delivery_fee" value="${esc(s.base_delivery_fee || '35')}" />
+            <input class="input" type="number" name="base_delivery_fee" value="${esc(s.base_delivery_fee || '30')}" />
           </div>
           <div>
             <label style="font-size:12px;color:#94a3b8;">Free Delivery Above (₹)</label>
@@ -390,7 +392,7 @@ const AdminApp = (() => {
           </div>
           <div>
             <label style="font-size:12px;color:#94a3b8;">Platform Handling Fee (₹)</label>
-            <input class="input" type="number" name="platform_fee" value="${esc(s.platform_fee || '6')}" />
+            <input class="input" type="number" name="platform_fee" value="${esc(s.platform_fee || '5')}" />
           </div>
           <div>
             <label style="font-size:12px;color:#94a3b8;">GST / Tax (%)</label>
@@ -418,6 +420,63 @@ const AdminApp = (() => {
             <button type="submit" class="btn btn-primary">💾 Save Full Control Settings</button>
           </div>
         </form>
+      </div>
+    `;
+  }
+
+  function renderGithubSync() {
+    const cfg = githubSync.getConfig();
+    return `
+      <div class="panel" style="max-width:760px;">
+        <div class="panel-title">
+          <span>☁️ Store Everything Live in Your GitHub Repository</span>
+          <span class="badge ${cfg.token ? 'badge-delivered' : 'badge-placed'}">${cfg.token ? 'Connected' : 'Token Needed to Push'}</span>
+        </div>
+        <p style="font-size:13px;color:#94a3b8;margin-top:0;">
+          All new users, hotels/grocery stores, menu items, delivery riders, orders, and pricing settings can be stored directly inside
+          <code>${esc(cfg.repo)}/${esc(cfg.path)}</code> so every live visitor reads your latest data automatically.
+          Your GitHub token is stored <strong>only in this browser's localStorage</strong> and is never committed to code.
+        </p>
+
+        <form onsubmit="AdminApp.saveGithubConfig(event)" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+          <div>
+            <label style="font-size:12px;color:#94a3b8;">GitHub Repository (owner/repo)</label>
+            <input class="input" name="repo" value="${esc(cfg.repo)}" required />
+          </div>
+          <div>
+            <label style="font-size:12px;color:#94a3b8;">Branch</label>
+            <input class="input" name="branch" value="${esc(cfg.branch)}" required />
+          </div>
+          <div>
+            <label style="font-size:12px;color:#94a3b8;">Database JSON File Path</label>
+            <input class="input" name="path" value="${esc(cfg.path)}" required />
+          </div>
+          <div>
+            <label style="font-size:12px;color:#94a3b8;">Auto-Save on Every Change</label>
+            <select class="input" name="autoSync">
+              <option value="true" ${cfg.autoSync ? 'selected' : ''}>ON — Auto-commit changes to GitHub</option>
+              <option value="false" ${!cfg.autoSync ? 'selected' : ''}>OFF — Manual Push Only</option>
+            </select>
+          </div>
+          <div style="grid-column:span 2;">
+            <label style="font-size:12px;color:#94a3b8;">GitHub Fine-Grained Token (Contents: Read & Write on ${esc(cfg.repo)})</label>
+            <input class="input" type="password" name="token" value="${esc(cfg.token)}" placeholder="github_pat_... (stored locally in your browser only)" />
+          </div>
+          <div style="grid-column:span 2;display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="submit" class="btn btn-primary">💾 Save Sync Settings</button>
+            <button type="button" class="btn btn-green" onclick="AdminApp.pushGithubNow()">⬆️ Push All Data to GitHub Now</button>
+            <button type="button" class="btn btn-aqua" onclick="AdminApp.pullGithubNow()">⬇️ Pull Live Data from GitHub</button>
+            <button type="button" class="btn btn-outline" style="background:#1e293b;color:#fff;border-color:#334155;" onclick="AdminApp.downloadBackup()">📦 Download JSON Backup</button>
+          </div>
+        </form>
+
+        <div style="background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:12px;font-size:12px;color:#cbd5e1;">
+          <div><strong>Last Synced:</strong> ${cfg.lastSyncAt ? esc(cfg.lastSyncAt) : 'Not synced from this browser yet'}</div>
+          ${cfg.lastError ? `<div style="color:#f87171;margin-top:4px;"><strong>Last Error:</strong> ${esc(cfg.lastError)}</div>` : ''}
+          <div style="margin-top:6px;color:#94a3b8;">
+            <strong>How to get a safe token:</strong> GitHub → Settings → Developer settings → Fine-grained tokens → Select only <code>Protapi7/kadalcart</code> → Repository permissions → <strong>Contents: Read and write</strong>.
+          </div>
+        </div>
       </div>
     `;
   }
@@ -513,6 +572,49 @@ const AdminApp = (() => {
   return {
     init,
     refreshAll,
+    openAuth() {
+      openAuthModal({
+        roleScope: ROLE_SCOPE,
+        defaultRole: 'customer',
+        onSuccess: async (me) => {
+          document.getElementById('admin-user-label').textContent = `Logged in as ${me.user.name} (${me.user.email})`;
+          await refreshAll();
+        },
+      });
+    },
+    saveGithubConfig(ev) {
+      ev.preventDefault();
+      const fd = Object.fromEntries(new FormData(ev.target).entries());
+      githubSync.saveConfig({
+        repo: fd.repo.trim(),
+        branch: fd.branch.trim(),
+        path: fd.path.trim(),
+        autoSync: fd.autoSync === 'true',
+        token: fd.token.trim(),
+      });
+      toast('GitHub Cloud Sync settings saved locally', 'success');
+      render();
+    },
+    async pushGithubNow() {
+      try {
+        await githubSync.push('Manual full database sync from KadalCart Admin');
+        render();
+      } catch (e) { toast(e.message, 'error'); }
+    },
+    async pullGithubNow() {
+      try {
+        await githubSync.pull();
+        await refreshAll();
+      } catch (e) { toast(e.message, 'error'); }
+    },
+    downloadBackup() {
+      const data = localStorage.getItem('kadalcart_lakshadweep_db_v2') || JSON.stringify({ stores: state.stores, users: state.users, orders: state.orders, promos: state.promos, settings: state.settings }, null, 2);
+      const blob = new Blob([data], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `kadalcart-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    },
     goTab(t) {
       document.querySelector(`.nav-btn[data-tab="${t}"]`)?.click();
     },

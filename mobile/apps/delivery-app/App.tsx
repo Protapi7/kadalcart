@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { COLORS, createApiClient, Order, User } from '../../packages/shared/api';
+import { AuthModal } from '../../packages/shared/AuthModal';
 
 const DEFAULT_API =
   Platform.OS === 'android' ? 'http://10.0.2.2:8080' : 'http://localhost:8080';
@@ -24,6 +25,7 @@ export default function App() {
   const [myOrders, setMyOrders] = useState<Order[]>([]);
   const [availableOrders, setAvailableOrders] = useState<Order[]>([]);
   const [otpMap, setOtpMap] = useState<Record<number, string>>({});
+  const [authOpen, setAuthOpen] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -95,13 +97,29 @@ export default function App() {
             </Text>
           </View>
         </View>
-        <TouchableOpacity
-          style={[styles.dutyBtn, rider?.is_online ? styles.online : styles.offline]}
-          onPress={toggleDuty}
-        >
-          <Text style={styles.dutyText}>{rider?.is_online ? 'ON DUTY' : 'OFFLINE'}</Text>
-        </TouchableOpacity>
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          <TouchableOpacity
+            style={[styles.dutyBtn, { backgroundColor: '#334155' }]}
+            onPress={() => setAuthOpen(true)}
+          >
+            <Text style={styles.dutyText}>👤 Account</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.dutyBtn, rider?.is_online ? styles.online : styles.offline]}
+            onPress={toggleDuty}
+          >
+            <Text style={styles.dutyText}>{rider?.is_online ? 'ON DUTY' : 'OFFLINE'}</Text>
+          </TouchableOpacity>
+        </View>
       </View>
+
+      <AuthModal
+        visible={authOpen}
+        defaultRole="rider"
+        api={api}
+        onClose={() => setAuthOpen(false)}
+        onAuthenticated={refresh}
+      />
 
       <ScrollView style={styles.body}>
         <View style={styles.kpiRow}>

@@ -22,6 +22,7 @@ import {
   StoreType,
   User,
 } from '../../packages/shared/api';
+import { AuthModal } from '../../packages/shared/AuthModal';
 
 const DEFAULT_API =
   Platform.OS === 'android' ? 'http://10.0.2.2:8080' : 'http://localhost:8080';
@@ -40,6 +41,7 @@ export default function App() {
   const [cartStoreId, setCartStoreId] = useState<number | null>(null);
   const [promoCode, setPromoCode] = useState('');
   const [orders, setOrders] = useState<Order[]>([]);
+  const [authOpen, setAuthOpen] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -140,18 +142,35 @@ export default function App() {
             <Text style={styles.sub}>{user?.address || 'Lakshadweep Islands'}</Text>
           </View>
         </View>
-        <TouchableOpacity
-          style={styles.ordersPill}
-          onPress={() => {
-            refreshOrders();
-            setTab(tab === 'orders' ? 'explore' : 'orders');
-          }}
-        >
-          <Text style={styles.ordersPillText}>
-            {tab === 'orders' ? 'Explore' : `Orders (${orders.length})`}
-          </Text>
-        </TouchableOpacity>
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          <TouchableOpacity style={styles.ordersPill} onPress={() => setAuthOpen(true)}>
+            <Text style={styles.ordersPillText}>👤 Account</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.ordersPill}
+            onPress={() => {
+              refreshOrders();
+              setTab(tab === 'orders' ? 'explore' : 'orders');
+            }}
+          >
+            <Text style={styles.ordersPillText}>
+              {tab === 'orders' ? 'Explore' : `Orders (${orders.length})`}
+            </Text>
+          </TouchableOpacity>
+        </View>
       </View>
+
+      <AuthModal
+        visible={authOpen}
+        defaultRole="customer"
+        api={api}
+        onClose={() => setAuthOpen(false)}
+        onAuthenticated={async () => {
+          const me = await api.me();
+          setUser(me.user);
+          await Promise.all([refreshStores(), refreshOrders()]);
+        }}
+      />
 
       {tab === 'explore' && (
         <ScrollView style={styles.body}>

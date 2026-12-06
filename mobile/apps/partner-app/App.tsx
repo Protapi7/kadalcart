@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { COLORS, createApiClient, MenuItem, Order, Store, User } from '../../packages/shared/api';
+import { AuthModal } from '../../packages/shared/AuthModal';
 
 const DEFAULT_API =
   Platform.OS === 'android' ? 'http://10.0.2.2:8080' : 'http://localhost:8080';
@@ -27,6 +28,7 @@ export default function App() {
   const [tab, setTab] = useState<'orders' | 'menu'>('orders');
   const [newName, setNewName] = useState('');
   const [newPrice, setNewPrice] = useState('');
+  const [authOpen, setAuthOpen] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -100,15 +102,31 @@ export default function App() {
             </Text>
           </View>
         </View>
-        {selectedStore && (
+        <View style={{ flexDirection: 'row', gap: 6 }}>
           <TouchableOpacity
-            style={[styles.openBtn, selectedStore.is_open ? styles.open : styles.closed]}
-            onPress={toggleOpen}
+            style={[styles.openBtn, { backgroundColor: '#334155' }]}
+            onPress={() => setAuthOpen(true)}
           >
-            <Text style={styles.btnText}>{selectedStore.is_open ? 'OPEN' : 'CLOSED'}</Text>
+            <Text style={styles.btnText}>👤 Account</Text>
           </TouchableOpacity>
-        )}
+          {selectedStore && (
+            <TouchableOpacity
+              style={[styles.openBtn, selectedStore.is_open ? styles.open : styles.closed]}
+              onPress={toggleOpen}
+            >
+              <Text style={styles.btnText}>{selectedStore.is_open ? 'OPEN' : 'CLOSED'}</Text>
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
+
+      <AuthModal
+        visible={authOpen}
+        defaultRole="partner"
+        api={api}
+        onClose={() => setAuthOpen(false)}
+        onAuthenticated={() => refresh()}
+      />
 
       <View style={styles.tabRow}>
         <TouchableOpacity

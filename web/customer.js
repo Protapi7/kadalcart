@@ -1,6 +1,6 @@
 const CustomerApp = (() => {
   const ROLE_SCOPE = 'customer';
-  const { LAKSHADWEEP_ISLANDS, request, ensureDemoSession, switchDemoAccount, connectEvents, fmtMoney, fmtStatus, fmtTime, toast, esc } = window.KadalAPI;
+  const { LAKSHADWEEP_ISLANDS, request, ensureDemoSession, switchDemoAccount, openAuthModal, connectEvents, fmtMoney, fmtStatus, fmtTime, toast, esc } = window.KadalAPI;
 
   let state = {
     user: null,
@@ -483,6 +483,21 @@ const CustomerApp = (() => {
     setMode,
     setIsland,
     switchAccount,
+    openAuth() {
+      openAuthModal({
+        roleScope: ROLE_SCOPE,
+        defaultRole: 'customer',
+        onSuccess: async (me) => {
+          state.user = me.user;
+          state.cart = { storeId: null, storeName: '', storeType: 'food', items: {} };
+          const demoAccs = await request('/api/demo-accounts');
+          state.customers = (demoAccs.accounts || []).filter((a) => a.role === 'customer');
+          renderAccountSwitcher();
+          await Promise.all([loadStores(), loadOrders()]);
+          render();
+        },
+      });
+    },
     openView(v) { state.view = v; render(); },
     onSearch(v) { state.search = v; loadStores(); },
     toggleVeg() { state.vegOnly = !state.vegOnly; loadStores(); },

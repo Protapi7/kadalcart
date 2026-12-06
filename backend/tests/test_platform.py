@@ -263,6 +263,58 @@ class KadalCartE2ETest(unittest.TestCase):
         self.assertGreater(ov_res["kpis"]["gmv"], 0)
         self.assertGreater(ov_res["kpis"]["platform_revenue"], 0)
 
+    def test_05_signup_signin_and_db_export(self) -> None:
+        # 1. New customer sign up + sign in
+        st, reg_c = invoke_handler(
+            "POST",
+            "/api/auth/register",
+            {
+                "name": "Zaid Koya",
+                "email": "zaid@kadalcart.app",
+                "phone": "+91-9447999001",
+                "password": "mypassword123",
+                "role": "customer",
+                "island": "Kalpeni",
+                "address": "Koomel Bay, Kalpeni",
+            },
+        )
+        self.assertEqual(st, 201, reg_c)
+        self.assertEqual(reg_c["user"]["island"], "Kalpeni")
+
+        st, login_c = invoke_handler(
+            "POST",
+            "/api/auth/login",
+            {"email": "zaid@kadalcart.app", "password": "mypassword123"},
+        )
+        self.assertEqual(st, 200, login_c)
+
+        # 2. New hotel partner sign up auto-creates their island store
+        st, reg_p = invoke_handler(
+            "POST",
+            "/api/auth/register",
+            {
+                "name": "Suhail Chef",
+                "email": "kalpenihotel@kadalcart.app",
+                "phone": "+91-9447999002",
+                "password": "hotelpass",
+                "role": "partner",
+                "island": "Kalpeni",
+                "store_name": "Koomel Reef Kitchen",
+                "store_type": "food",
+            },
+        )
+        self.assertEqual(st, 201, reg_p)
+        st, kalpeni_stores = invoke_handler("GET", "/api/stores?island=Kalpeni")
+        self.assertEqual(st, 200)
+        self.assertTrue(any(s["name"] == "Koomel Reef Kitchen" for s in kalpeni_stores["stores"]))
+
+        # 3. Admin export-db returns complete JSON snapshot
+        admin_token = self.login("admin@kadalcart.app", "admin123")
+        st, snap = invoke_handler("GET", "/api/admin/export-db", token=admin_token)
+        self.assertEqual(st, 200)
+        self.assertIn("Kavaratti", snap["islands"])
+        self.assertTrue(any(u["email"] == "zaid@kadalcart.app" for u in snap["users"]))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

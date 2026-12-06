@@ -281,7 +281,7 @@ class KadalCartHandler(BaseHTTPRequestHandler):
             return None
         user = row_to_dict(
             conn.execute(
-                "SELECT id, name, email, phone, role, avatar, address, wallet_balance, is_active FROM users WHERE id = ?",
+                "SELECT id, name, email, phone, role, avatar, address, island, wallet_balance, is_active FROM users WHERE id = ?",
                 (claims["uid"],),
             ).fetchone()
         )
@@ -464,7 +464,7 @@ class KadalCartHandler(BaseHTTPRequestHandler):
         if path == "/api/demo-accounts":
             users = rows_to_list(
                 conn.execute(
-                    "SELECT id, name, email, role, avatar, address FROM users WHERE is_active = 1 ORDER BY role, id"
+                    "SELECT id, name, email, role, avatar, address, island FROM users WHERE is_active = 1 ORDER BY role, id"
                 ).fetchall()
             )
             self._send_json({"accounts": users})
@@ -633,10 +633,28 @@ class KadalCartHandler(BaseHTTPRequestHandler):
                 return
             users = rows_to_list(
                 conn.execute(
-                    "SELECT id, name, email, phone, role, avatar, address, wallet_balance, is_active, created_at FROM users ORDER BY id DESC"
+                    "SELECT id, name, email, phone, role, avatar, address, island, wallet_balance, is_active, created_at FROM users ORDER BY id DESC"
                 ).fetchall()
             )
             self._send_json({"users": users})
+            return
+
+        if path == "/api/admin/export-db":
+            user = self._require_user(conn, ["admin"])
+            if not user:
+                return
+            orders_full = [hydrate_order(conn, r) for r in conn.execute("SELECT * FROM orders ORDER BY id ASC").fetchall()]
+            snapshot = {
+                "islands": LAKSHADWEEP_ISLANDS,
+                "users": rows_to_list(conn.execute("SELECT id, name, email, phone, role, avatar, address, island, wallet_balance, is_active, created_at FROM users ORDER BY id ASC").fetchall()),
+                "riders": rows_to_list(conn.execute("SELECT * FROM riders ORDER BY id ASC").fetchall()),
+                "stores": rows_to_list(conn.execute("SELECT * FROM stores ORDER BY id ASC").fetchall()),
+                "items": rows_to_list(conn.execute("SELECT * FROM menu_items ORDER BY id ASC").fetchall()),
+                "promos": rows_to_list(conn.execute("SELECT * FROM promos ORDER BY id ASC").fetchall()),
+                "settings": get_settings_map(conn),
+                "orders": orders_full,
+            }
+            self._send_json(snapshot)
             return
 
         self._send_error_json("API endpoint not found", 404)
@@ -678,9 +696,10 @@ class KadalCartHandler(BaseHTTPRequestHandler):
         if path == "/api/auth/register":
             name = (body.get("name") or "").strip()
             email = (body.get("email") or "").strip().lower()
-            phone = (body.get("phone") or "+91-9999999999").strip()
+            phone = (body.get("phone") or "+91-9447000000").strip()
             password = body.get("password") or "demo123"
             role = body.get("role") or "customer"
+            island = (body.get("island") or "Kavaratti").strip()
             if role not in ("customer", "partner", "rider"):
                 self._send_error_json("Invalid role for registration", 400)
                 return
@@ -696,10 +715,10 @@ class KadalCartHandler(BaseHTTPRequestHandler):
                 avatar = {"customer": "🧑", "partner": "🏪", "rider": "🛵"}[role]
                 cur = conn.execute(
                     """
-                    INSERT INTO users (name, email, phone, password_hash, role, avatar, address, wallet_balance, created_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    INSERT INTO users (name, email, phone, password_hash, role, avatar, address, island, wallet_balance, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
-                    (name, email, phone, hash_password(password), role, avatar, body.get("address", ""), 500.0 if role == "customer" else 0.0, ts),
+                    (name, email, phone, hash_password(password), role, avatar, body.get("address", f"{island} Island"), island, 500.0 if role == "customer" else 0.0, ts),
                 )
                 uid = cur.lastrowid
                 if role == "rider":
@@ -708,11 +727,40 @@ class KadalCartHandler(BaseHTTPRequestHandler):
                         INSERT INTO riders (user_id, vehicle_type, vehicle_number, zone, is_online, is_available, is_approved)
                         VALUES (?, ?, ?, ?, 1, 1, 1)
                         """,
-                        (uid, body.get("vehicle_type", "Bike"), body.get("vehicle_number", f"KA-01-KC-{1000+uid}"), body.get("zone", "Central")),
+                        (uid, body.get("vehicle_type", "E-Scooter"), body.get("vehicle_number", f"LD-01-KC-{1000+uid}"), body.get("zone") or island),
+                    )
+                elif role == "partner" and (body.get("store_name") or "").strip():
+                    stype = body.get("store_type") if body.get("store_type") in ("food", "grocery") else "food"
+                    conn.execute(
+                        """
+                        INSERT INTO stores (
+                            owner_id, name, store_type, cuisine_or_category, description, address, area, island,
+                            prep_time_mins, cost_for_two, is_pure_veg, is_open, is_featured, is_approved,
+                            commission_rate, banner_color, image_emoji, offer_tag, created_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, 1, 1, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            uid,
+                            body.get("store_name").strip(),
+                            stype,
+                            body.get("cuisine_or_category", "Island Cuisine" if stype == "food" else "Island Essentials"),
+                            body.get("description", f"Serving {island} Island"),
+                            body.get("address", f"Main Jetty Road, {island}"),
+                            body.get("area", island),
+                            island,
+                            20 if stype == "food" else 12,
+                            350,
+                            0.16 if stype == "food" else 0.12,
+                            "#0B3B66" if stype == "food" else "#00A8B5",
+                            "🍽️" if stype == "food" else "🛒",
+                            "NEW ISLAND PARTNER",
+                            ts,
+                        ),
                     )
                 conn.commit()
-                user = row_to_dict(conn.execute("SELECT id, name, email, phone, role, avatar, address, wallet_balance, is_active FROM users WHERE id = ?", (uid,)).fetchone())
+                user = row_to_dict(conn.execute("SELECT id, name, email, phone, role, avatar, address, island, wallet_balance, is_active FROM users WHERE id = ?", (uid,)).fetchone())
             token = create_token(user)
+            EVENT_BUS.publish("catalog_updated", {"user_id": uid})
             self._send_json({"token": token, "user": user}, 201)
             return
 

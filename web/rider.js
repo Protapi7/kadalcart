@@ -1,6 +1,6 @@
 const RiderApp = (() => {
   const ROLE_SCOPE = 'rider';
-  const { request, ensureDemoSession, switchDemoAccount, connectEvents, fmtMoney, fmtStatus, fmtTime, toast, esc } = window.KadalAPI;
+  const { request, ensureDemoSession, switchDemoAccount, openAuthModal, connectEvents, fmtMoney, fmtStatus, fmtTime, toast, esc } = window.KadalAPI;
 
   let state = {
     user: null,
@@ -132,6 +132,20 @@ const RiderApp = (() => {
   return {
     init,
     switchRider,
+    openAuth() {
+      openAuthModal({
+        roleScope: ROLE_SCOPE,
+        defaultRole: 'rider',
+        onSuccess: async (me) => {
+          state.user = me.user;
+          state.rider = me.rider;
+          const demo = await request('/api/demo-accounts');
+          state.riders = (demo.accounts || []).filter((a) => a.role === 'rider');
+          renderAccountSelector();
+          await refreshAll();
+        },
+      });
+    },
     async toggleDuty() {
       if (!state.rider) return;
       await request(`/api/riders/${state.rider.id}`, {

@@ -27,6 +27,126 @@ window.KadalAPI = (() => {
   let useLocalEngine = IS_STATIC_HOST;
   const BC = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('kadalcart_events') : null;
   const DB_KEY = 'kadalcart_lakshadweep_db_v2';
+  const GH_CFG_KEY = 'kadalcart_gh_sync_cfg_v1';
+
+  function getGithubConfig() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(GH_CFG_KEY) || '{}');
+      return {
+        repo: saved.repo || 'Protapi7/kadalcart',
+        branch: saved.branch || 'main',
+        path: saved.path || 'data/kadalcart-db.json',
+        token: saved.token || '',
+        autoSync: saved.autoSync !== false,
+        lastSyncAt: saved.lastSyncAt || '',
+        lastError: saved.lastError || '',
+      };
+    } catch (_) {
+      return { repo: 'Protapi7/kadalcart', branch: 'main', path: 'data/kadalcart-db.json', token: '', autoSync: true, lastSyncAt: '', lastError: '' };
+    }
+  }
+
+  function saveGithubConfig(patch) {
+    const next = { ...getGithubConfig(), ...patch };
+    localStorage.setItem(GH_CFG_KEY, JSON.stringify(next));
+    return next;
+  }
+
+  function utf8ToB64(str) {
+    return btoa(unescape(encodeURIComponent(str)));
+  }
+
+  function b64ToUtf8(b64) {
+    return decodeURIComponent(escape(atob(b64.replace(/\n/g, ''))));
+  }
+
+  let _syncTimer = null;
+  function scheduleGithubPush(reason) {
+    const cfg = getGithubConfig();
+    if (!cfg.token || !cfg.autoSync) return;
+    clearTimeout(_syncTimer);
+    _syncTimer = setTimeout(() => {
+      pushToGitHub(reason, true).catch(() => {});
+    }, 1200);
+  }
+
+  async function pullFromGitHub(silent = false) {
+    const cfg = getGithubConfig();
+    let snap = null;
+    if (cfg.token) {
+      const res = await fetch(`https://api.github.com/repos/${cfg.repo}/contents/${cfg.path}?ref=${encodeURIComponent(cfg.branch)}&t=${Date.now()}`, {
+        headers: { Authorization: `Bearer ${cfg.token}`, Accept: 'application/vnd.github+json' },
+      });
+      if (!res.ok) throw new Error(`GitHub read failed (${res.status})`);
+      const meta = await res.json();
+      snap = JSON.parse(b64ToUtf8(meta.content));
+    } else {
+      const res = await fetch(`https://raw.githubusercontent.com/${cfg.repo}/${cfg.branch}/${cfg.path}?t=${Date.now()}`);
+      if (!res.ok) throw new Error(`GitHub raw read failed (${res.status})`);
+      snap = await res.json();
+    }
+    if (!snap || !Array.isArray(snap.users) || !Array.isArray(snap.stores)) {
+      throw new Error('Invalid KadalCart database snapshot in GitHub');
+    }
+    localStorage.setItem(DB_KEY, JSON.stringify(snap));
+    saveGithubConfig({ lastSyncAt: nowIso(), lastError: '' });
+    if (BC) BC.postMessage({ type: 'order_updated', ts: nowIso() });
+    window.dispatchEvent(new CustomEvent('kadalcart-event', { detail: { type: 'order_updated', ts: nowIso() } }));
+    if (!silent) toast('Pulled latest live data from GitHub!', 'success');
+    return snap;
+  }
+
+  async function pushToGitHub(reason = 'KadalCart live sync', silent = false) {
+    const cfg = getGithubConfig();
+    if (!cfg.token) throw new Error('Enter your GitHub Personal Access Token in Admin -> GitHub Cloud Sync first.');
+
+    let snapshot;
+    if (!useLocalEngine) {
+      snapshot = await request('/api/admin/export-db', { roleScope: 'admin' });
+    } else {
+      const db = loadBrowserDB();
+      snapshot = {
+        ...db,
+        users: db.users.map((u) => {
+          const copy = { ...u };
+          return copy;
+        }),
+      };
+    }
+
+    const apiUrl = `https://api.github.com/repos/${cfg.repo}/contents/${cfg.path}`;
+    let sha = undefined;
+    const headRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(cfg.branch)}&t=${Date.now()}`, {
+      headers: { Authorization: `Bearer ${cfg.token}`, Accept: 'application/vnd.github+json' },
+    });
+    if (headRes.ok) {
+      const meta = await headRes.json();
+      sha = meta.sha;
+    }
+
+    const putRes = await fetch(apiUrl, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${cfg.token}`,
+        Accept: 'application/vnd.github+json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        message: `chore(data): ${reason} (${nowIso()})`,
+        content: utf8ToB64(JSON.stringify(snapshot, null, 2)),
+        branch: cfg.branch,
+        ...(sha ? { sha } : {}),
+      }),
+    });
+    const out = await putRes.json().catch(() => ({}));
+    if (!putRes.ok) {
+      saveGithubConfig({ lastError: out.message || `HTTP ${putRes.status}` });
+      throw new Error(out.message || `GitHub push failed (${putRes.status})`);
+    }
+    saveGithubConfig({ lastSyncAt: nowIso(), lastError: '' });
+    if (!silent) toast('All live data stored to your GitHub repo!', 'success');
+    return out;
+  }
 
   function tokenKey(roleScope) {
     return `kadalcart_token_${roleScope || 'default'}`;
@@ -155,6 +275,7 @@ window.KadalAPI = (() => {
       const ev = { type: eventType, ts: nowIso() };
       if (BC) BC.postMessage(ev);
       window.dispatchEvent(new CustomEvent('kadalcart-event', { detail: ev }));
+      scheduleGithubPush(eventType);
     }
   }
 
@@ -251,6 +372,68 @@ window.KadalAPI = (() => {
         saveBrowserDB(db, 'settings_updated');
       }
       return { settings: db.settings };
+    }
+    if (path === '/api/auth/login' && method === 'POST') {
+      const email = (body?.email || '').trim().toLowerCase();
+      const pw = body?.password || '';
+      const user = db.users.find((u) => u.email.toLowerCase() === email);
+      const expectedPw = user ? (user._pw || (user.role === 'admin' ? 'admin123' : 'demo123')) : '';
+      if (!user || pw !== expectedPw) throw new Error('Invalid email or password');
+      if (!user.is_active) throw new Error('Account is suspended');
+      const { _pw, ...safeUser } = user;
+      return { token: `local_${user.id}`, user: safeUser };
+    }
+    if (path === '/api/auth/register' && method === 'POST') {
+      const name = (body?.name || '').trim();
+      const email = (body?.email || '').trim().toLowerCase();
+      const phone = (body?.phone || '+91-9447000000').trim();
+      const password = body?.password || 'demo123';
+      const role = body?.role || 'customer';
+      const island = (body?.island || 'Kavaratti').trim();
+      if (!['customer', 'partner', 'rider'].includes(role)) throw new Error('Invalid role');
+      if (!name || !email) throw new Error('Name and email are required');
+      if (db.users.some((u) => u.email.toLowerCase() === email)) throw new Error('Email already registered');
+
+      const uidNext = Math.max(0, ...db.users.map((u) => u.id)) + 1;
+      const avatar = { customer: '🧑', partner: '🏪', rider: '🛵' }[role];
+      const user = {
+        id: uidNext, name, email, phone, role, avatar,
+        address: (body?.address || `${island} Island`).trim(),
+        island, wallet_balance: role === 'customer' ? 500 : 0,
+        is_active: 1, created_at: nowIso(), _pw: password,
+      };
+      db.users.push(user);
+
+      if (role === 'rider') {
+        const ridNext = Math.max(0, ...db.riders.map((r) => r.id)) + 1;
+        db.riders.push({
+          id: ridNext, user_id: uidNext,
+          vehicle_type: body?.vehicle_type || 'E-Scooter',
+          vehicle_number: body?.vehicle_number || `LD-01-KC-${1000 + uidNext}`,
+          zone: body?.zone || island,
+          is_online: 1, is_available: 1, is_approved: 1,
+          rating: 5.0, total_deliveries: 0, earnings_today: 0, earnings_total: 0,
+        });
+      } else if (role === 'partner' && (body?.store_name || '').trim()) {
+        const sidNext = Math.max(0, ...db.stores.map((s) => s.id)) + 1;
+        const stype = body?.store_type === 'grocery' ? 'grocery' : 'food';
+        db.stores.push({
+          id: sidNext, owner_id: uidNext, name: body.store_name.trim(), store_type: stype,
+          cuisine_or_category: body?.cuisine_or_category || (stype === 'food' ? 'Island Cuisine' : 'Island Essentials'),
+          description: `Serving ${island} Island`,
+          address: user.address, area: island, island,
+          rating: 4.8, rating_count: 1, prep_time_mins: stype === 'food' ? 20 : 12,
+          cost_for_two: 350, is_pure_veg: 0, is_open: 1, is_featured: 1, is_approved: 1,
+          commission_rate: stype === 'food' ? 0.16 : 0.12,
+          banner_color: stype === 'grocery' ? '#00A8B5' : '#0B3B66',
+          image_emoji: stype === 'grocery' ? '🛒' : '🍽️',
+          offer_tag: 'NEW ISLAND PARTNER',
+        });
+      }
+
+      saveBrowserDB(db, 'catalog_updated');
+      const { _pw, ...safeUser } = user;
+      return { token: `local_${user.id}`, user: safeUser };
     }
     if (path === '/api/auth/demo-login' && method === 'POST') {
       const user = body?.user_id
@@ -530,8 +713,23 @@ window.KadalAPI = (() => {
     throw new Error(`Unsupported local route: ${path}`);
   }
 
+  let _bootstrapped = false;
+  let _bootstrapPromise = null;
+  async function ensureBootstrapped() {
+    if (_bootstrapped || !useLocalEngine) return;
+    if (localStorage.getItem(DB_KEY)) {
+      _bootstrapped = true;
+      return;
+    }
+    if (!_bootstrapPromise) {
+      _bootstrapPromise = pullFromGitHub(true).catch(() => {}).finally(() => { _bootstrapped = true; });
+    }
+    await _bootstrapPromise;
+  }
+
   async function request(path, opts = {}) {
     if (useLocalEngine) {
+      await ensureBootstrapped();
       return await browserRequest(path, opts);
     }
     const { method = 'GET', body = null, roleScope = 'default' } = opts;
@@ -661,14 +859,124 @@ window.KadalAPI = (() => {
       .replace(/"/g, '&quot;');
   }
 
+  function openAuthModal({ roleScope = 'default', defaultRole = 'customer', onSuccess = null } = {}) {
+    const existing = document.getElementById('kadal-auth-modal-root');
+    if (existing) existing.remove();
+    const root = document.createElement('div');
+    root.id = 'kadal-auth-modal-root';
+    document.body.appendChild(root);
+
+    let mode = 'signin';
+    let selectedRole = defaultRole;
+
+    function draw() {
+      root.innerHTML = `
+        <div class="modal-backdrop" onclick="if(event.target===this) document.getElementById('kadal-auth-modal-root').remove()">
+          <div class="modal-panel" style="max-width:460px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <img src="./logo.png" alt="KadalCart" style="height:34px;background:#fff;padding:2px 6px;border-radius:8px;object-fit:contain;" />
+                <strong style="font-size:16px;">${mode === 'signin' ? 'Sign In to KadalCart' : 'Create KadalCart Account'}</strong>
+              </div>
+              <button class="btn btn-outline btn-sm" onclick="document.getElementById('kadal-auth-modal-root').remove()">✕</button>
+            </div>
+
+            <div style="display:flex;gap:8px;margin-bottom:14px;">
+              <button type="button" id="auth-tab-in" class="btn btn-sm ${mode === 'signin' ? 'btn-primary' : 'btn-outline'}" style="flex:1;">Sign In</button>
+              <button type="button" id="auth-tab-up" class="btn btn-sm ${mode === 'signup' ? 'btn-primary' : 'btn-outline'}" style="flex:1;">New User Sign Up</button>
+            </div>
+
+            <form id="kadal-auth-form" style="display:flex;flex-direction:column;gap:10px;">
+              ${mode === 'signup' ? `
+                <div>
+                  <label style="font-size:11px;font-weight:700;opacity:0.75;">ACCOUNT TYPE</label>
+                  <select id="auth-role-sel" class="input" name="role">
+                    <option value="customer" ${selectedRole === 'customer' ? 'selected' : ''}>🧑 Customer (Order Food & Grocery)</option>
+                    <option value="partner" ${selectedRole === 'partner' ? 'selected' : ''}>🍽️ Hotel / Grocery Store Owner</option>
+                    <option value="rider" ${selectedRole === 'rider' ? 'selected' : ''}>🛵 Delivery Boy / Rider</option>
+                  </select>
+                </div>
+                <input class="input" name="name" placeholder="Full Name" required />
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                  <input class="input" name="phone" placeholder="Phone (+91-9447...)" required />
+                  <select class="input" name="island">
+                    ${LAKSHADWEEP_ISLANDS.map((isl) => `<option value="${esc(isl)}">🏝️ ${esc(isl)}</option>`).join('')}
+                  </select>
+                </div>
+                <input class="input" name="address" placeholder="Address / Landmark (e.g. Lagoon Road, Jetty)" required />
+                ${selectedRole === 'partner' ? `
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                    <input class="input" name="store_name" placeholder="Hotel / Store Name" required />
+                    <select class="input" name="store_type">
+                      <option value="food">🍽️ Food Hotel / Café</option>
+                      <option value="grocery">🛒 Grocery Store</option>
+                    </select>
+                  </div>
+                ` : ''}
+                ${selectedRole === 'rider' ? `
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                    <input class="input" name="vehicle_type" value="Electric Scooter" placeholder="Vehicle Type" />
+                    <input class="input" name="vehicle_number" placeholder="Plate (LD-01-EV-...)" required />
+                  </div>
+                ` : ''}
+              ` : ''}
+              <input class="input" type="email" name="email" placeholder="Email address" required />
+              <input class="input" type="password" name="password" placeholder="Password" required />
+              <button type="submit" class="btn btn-green" style="padding:11px;font-size:14px;">
+                ${mode === 'signin' ? 'Sign In →' : 'Create Account & Sign In →'}
+              </button>
+              ${mode === 'signin' ? `<div style="font-size:11px;opacity:0.75;">Demo credentials: <code>customer@kadalcart.app</code> / <code>demo123</code> · Admin: <code>admin@kadalcart.app</code> / <code>admin123</code></div>` : ''}
+            </form>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('auth-tab-in').onclick = () => { mode = 'signin'; draw(); };
+      document.getElementById('auth-tab-up').onclick = () => { mode = 'signup'; draw(); };
+      const roleSel = document.getElementById('auth-role-sel');
+      if (roleSel) {
+        roleSel.onchange = (e) => { selectedRole = e.target.value; draw(); };
+      }
+
+      document.getElementById('kadal-auth-form').onsubmit = async (ev) => {
+        ev.preventDefault();
+        const body = Object.fromEntries(new FormData(ev.target).entries());
+        try {
+          const endpoint = mode === 'signin' ? '/api/auth/login' : '/api/auth/register';
+          const res = await request(endpoint, { method: 'POST', body, roleScope });
+          setToken(roleScope, res.token);
+          const me = await request('/api/auth/me', { roleScope });
+          root.remove();
+          toast(mode === 'signin' ? `Welcome back, ${me.user.name}!` : `Account created! Welcome, ${me.user.name}!`, 'success');
+          if (onSuccess) onSuccess(me);
+        } catch (err) {
+          toast(err.message, 'error');
+        }
+      };
+    }
+    draw();
+  }
+
+  function logout(roleScope) {
+    setToken(roleScope, '');
+  }
+
   return {
     LAKSHADWEEP_ISLANDS,
     request,
     ensureDemoSession,
     switchDemoAccount,
+    openAuthModal,
+    logout,
     getToken,
     setToken,
     connectEvents,
+    githubSync: {
+      getConfig: getGithubConfig,
+      saveConfig: saveGithubConfig,
+      pull: pullFromGitHub,
+      push: pushToGitHub,
+    },
     fmtMoney,
     fmtStatus,
     fmtTime,
